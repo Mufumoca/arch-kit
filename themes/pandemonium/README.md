@@ -12,6 +12,7 @@ A bar in hell, with P5R-style slanted colour blocks and hard offset shadows. The
 - **Workspace glasses**: full for the current workspace, half full if it has windows, empty if not. Click to switch, scroll to change glasses
 - **Scoreboard and performance page**: CPU versus RAM in the bar, with a column of liquid on each side that turns red at 85%. Left click opens the slanted performance page, right click opens DMS's own process list
 - **Launcher**: a wine list. Results on the left, a bottle label with icon, description and extra actions on the right. Search, ranking, files and plugins come from DMS itself. Left click on the bar button opens it, right click opens DMS's own launcher
+- **Fullscreen launcher**: the same search as a hand of cards on the game's table, with torn panels and brush strokes. The more often you open an app, the more roses its card lights up. F11 switches between the two views, and the last one used is remembered
 - **Dynamic island**: the collapsed state, notifications and volume/brightness popups are all slanted. Left click opens clock, weather and music, right click opens DMS's own panel
 - **Control panel**: slanted as a whole, with active items as white slashes. Left click opens it, right click opens DMS's own control center, and scrolling on the button changes the volume
 - **Colours**: your settings are left alone. With DMS's automatic colours on, window borders, terminal and so on follow the wallpaper; the glasses, scoreboard and slanted panels use their own fixed colours
@@ -26,7 +27,7 @@ Run in this folder:
 ./theme status     # show the current state
 ```
 
-Requires DMS 2.2 or later, niri, Quickshell, Python 3, matugen and ImageMagick. The first `apply` downloads about 11 MB of images from the publisher's website; after that they come from the cache. The fonts are C059 (`gsfonts`) and Source Han Sans, with the system default as a fallback.
+Requires DMS 2.2 or later, niri, Quickshell, Python 3, matugen and ImageMagick. The first `apply` downloads about 11 MB of images from the publisher's website; after that they come from the cache. The fonts are C059 (`gsfonts`), Source Han Sans and Noto Serif CJK, with the system default as a fallback.
 
 To see her different moods:
 
@@ -41,15 +42,17 @@ dms ipc call pandemonium-panel toggle     # control panel
 dms ipc call pandemonium-monitor toggle   # performance page
 dms ipc call pandemonium-island toggle    # dynamic island
 dms ipc call pandemonium-launcher toggle  # launcher
+dms ipc call pandemonium-launcher view full   # fullscreen from now on; window goes back, toggle switches
 ```
 
 Binds that already open DMS's launcher are redirected to the new one by `apply`. Keys inside the launcher:
 
 | Key | Action |
 |---|---|
-| Up / Down, Enter | select, open |
+| Up / Down, Enter | select, open; in fullscreen also Left / Right and the wheel |
 | Tab | switch between the actions on the label |
 | F1 – F9 | open one of the first nine results |
+| F11 | switch between the small and the fullscreen launcher |
 | Ctrl + Tab, Ctrl + 1 – 4 | switch category: all, apps, files, plugins |
 | Esc | close |
 
@@ -100,7 +103,7 @@ lock/                         lock screen
 
 Put images into `art/` here (create it if needed) and run `apply` again. Only add the ones you want to replace; names and formats must match:
 
-- `wallpaper.jpg`: the wallpaper, also used by the lock screen
+- `wallpaper.jpg`: the wallpaper, also used by the lock screen and the fullscreen launcher
 - `femme-sober.png`, `femme-tipsy.png`, `femme-drunk.png`, `femme-sleep.png`, `femme-sulk.png`: the five moods, aspect ratio about 1.1:1
 
 The folder is in `.gitignore` and will not be committed.
@@ -113,4 +116,4 @@ The publisher forbids redistributing these assets, so the repo contains no image
 
 The repo's MIT license covers the code only, not these official images.
 
-The glasses, scoreboard, slashes and other interface graphics are drawn in code, with a layout inspired by *Persona 5 Royal*.
+The glasses, scoreboard, slashes, cards and other interface graphics are drawn in code, with a layout inspired by *Persona 5 Royal* and the game itself.

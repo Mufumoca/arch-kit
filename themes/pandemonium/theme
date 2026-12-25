@@ -456,6 +456,7 @@ def cmd_restore(args):
     if live:
         time.sleep(1.5)  # let the bar and desktop release the widgets first
         ipc("pandemonium", "forget")
+        ipc("pandemonium-launcher", "forget")
         for pid in ALL_PLUGINS:
             ipc("plugins", "disable", pid)
     elif PLUGIN_SETTINGS.exists():

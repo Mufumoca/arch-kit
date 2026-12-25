@@ -10,11 +10,8 @@ Item {
     required property var host
     readonly property var it: host.chosen
     readonly property bool dry: host.dry
-    readonly property string picture: {
-        const p = it?.type === "file" && !it.data?.is_dir ? String(it.data?.path ?? "") : "";
-        return /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(p) ? "file://" + p.split("/").map(encodeURIComponent).join("/") : "";
-    }
-    readonly property int poured: it?.type === "app" ? (AppUsageHistoryData.appUsageRanking[it.id]?.usageCount ?? 0) : 0
+    readonly property string picture: host.pictureOf(it)
+    readonly property int poured: host.pouredOf(it)
     readonly property int first: Math.max(0, Math.min(host.act - 3, host.acts.length - 5))
 
     width: 330

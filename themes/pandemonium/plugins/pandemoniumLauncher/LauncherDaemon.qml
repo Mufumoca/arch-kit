@@ -14,11 +14,23 @@ Item {
         PopoutService.dankIslandRouter?.closeDash?.();
         PopoutService.closeDankLauncherV2();
         const text = query || (SettingsData.rememberLastQuery ? (SessionData.launcherLastQuery || "") : "");
+        fresh = true;
         ctl.openSession(text, !!query, mode || SessionData.getLauncherRestoreMode(), true);
         stage.show(screen);
     }
 
     readonly property alias search: ctl
+
+    // Fullscreen card table or the small wine list; F11 switches and the choice is remembered
+    property bool full: PluginService.loadPluginData("pandemoniumLauncher", "fullscreen", false) === true
+    property bool fresh: true
+    function setFull(on) {
+        if (on === full)
+            return;
+        fresh = !stage.open;
+        full = on;
+        PluginService.savePluginData("pandemoniumLauncher", "fullscreen", on);
+    }
 
     // Search, ranking, history and launching are all left to DMS's own controller
     Controller {
@@ -45,16 +57,38 @@ Item {
                     color: "#120B0E"
                     opacity: 0.5 * (1 - stage.slide)
                 }
-                WineList {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.horizontalCenterOffset: -stage.slide * 260
-                    y: Math.max(56, (parent.height - height) * 0.42)
-                    scale: Math.min(1, (parent.width - 40) / width, (parent.height - 80) / height)
-                    transformOrigin: Item.Top
+                Loader {
+                    anchors.fill: parent
+                    focus: true
                     opacity: 1 - stage.slide
-                    ctl: root.search
-                    t: stage.inner
-                    onCloseRequested: stage.hide()
+                    sourceComponent: root.full ? tableView : listView
+                }
+                Component {
+                    id: listView
+                    Item {
+                        WineList {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.horizontalCenterOffset: -stage.slide * 260
+                            y: Math.max(56, (parent.height - height) * 0.42)
+                            scale: Math.min(1, (parent.width - 40) / width, (parent.height - 80) / height)
+                            transformOrigin: Item.Top
+                            ctl: root.search
+                            t: stage.inner
+                            fresh: root.fresh
+                            onCloseRequested: stage.hide()
+                            onViewRequested: root.setFull(true)
+                        }
+                    }
+                }
+                Component {
+                    id: tableView
+                    CardTable {
+                        ctl: root.search
+                        t: stage.inner
+                        fresh: root.fresh
+                        onCloseRequested: stage.hide()
+                        onViewRequested: root.setFull(false)
+                    }
                 }
             }
         }
@@ -89,8 +123,17 @@ Item {
             stage.hide();
             return "CLOSED";
         }
+        // full, window or toggle; takes effect at once if the launcher is open
+        function view(name: string): string {
+            root.setFull(name === "toggle" ? !root.full : name === "full");
+            return root.full ? "FULL" : "WINDOW";
+        }
+        function forget(): string {
+            SettingsData.removePluginSetting("pandemoniumLauncher", "fullscreen");
+            return "OK";
+        }
         function status(): string {
-            return `${stage.open ? "open" : "closed"} mode=${ctl.searchMode} results=${ctl.flatModel.filter(e => !e.isHeader).length}`;
+            return `${stage.open ? "open" : "closed"} view=${root.full ? "full" : "window"} mode=${ctl.searchMode} results=${ctl.flatModel.filter(e => !e.isHeader).length}`;
         }
     }
 }
