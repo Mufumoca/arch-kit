@@ -1,0 +1,16 @@
+{
+    "id": "pandemoniumLauncher",
+    "name": "Pandemonium · Wine List",
+    "description": "Slanted launcher on top of DMS's own search. Left click opens it, right click opens the original launcher",
+    "version": "0.1.0",
+    "author": "arch-kit",
+    "type": "composite",
+    "capabilities": ["daemon", "dankbar-widget", "launcher"],
+    "components": {
+        "daemon": "./LauncherDaemon.qml",
+        "widget": "./LauncherButton.qml"
+    },
+    "icon": "wine_bar",
+    "requires_dms": ">=2.2.0",
+    "permissions": ["settings_read"]
+}

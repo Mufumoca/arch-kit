@@ -11,6 +11,7 @@ A bar in hell, with P5R-style slanted colour blocks and hard offset shadows. The
 - **Wallpaper**: the game's official key visual, 3840×2160
 - **Workspace glasses**: full for the current workspace, half full if it has windows, empty if not. Click to switch, scroll to change glasses
 - **Scoreboard and performance page**: CPU versus RAM in the bar, with a column of liquid on each side that turns red at 85%. Left click opens the slanted performance page, right click opens DMS's own process list
+- **Launcher**: a wine list. Results on the left, a bottle label with icon, description and extra actions on the right. Search, ranking, files and plugins come from DMS itself. Left click on the bar button opens it, right click opens DMS's own launcher
 - **Dynamic island**: the collapsed state, notifications and volume/brightness popups are all slanted. Left click opens clock, weather and music, right click opens DMS's own panel
 - **Control panel**: slanted as a whole, with active items as white slashes. Left click opens it, right click opens DMS's own control center, and scrolling on the button changes the volume
 - **Colours**: your settings are left alone. With DMS's automatic colours on, window borders, terminal and so on follow the wallpaper; the glasses, scoreboard and slanted panels use their own fixed colours
@@ -39,7 +40,18 @@ To open the panels with shortcuts, bind these commands in niri:
 dms ipc call pandemonium-panel toggle     # control panel
 dms ipc call pandemonium-monitor toggle   # performance page
 dms ipc call pandemonium-island toggle    # dynamic island
+dms ipc call pandemonium-launcher toggle  # launcher
 ```
+
+Binds that already open DMS's launcher are redirected to the new one by `apply`. Keys inside the launcher:
+
+| Key | Action |
+|---|---|
+| Up / Down, Enter | select, open |
+| Tab | switch between the actions on the label |
+| F1 – F9 | open one of the first nine results |
+| Ctrl + Tab, Ctrl + 1 – 4 | switch category: all, apps, files, plugins |
+| Esc | close |
 
 To preview the lock screen without really locking:
 
@@ -57,14 +69,14 @@ qs ipc -p ~/.config/quickshell/archkit-lock --any-display call lock unlock
 
 | Location | Change |
 |---|---|
-| `~/.config/dms/settings.json` | Lock command and desktop widgets; the workspace, CPU / memory and control center widgets in the bar are replaced by plugins, and her avatar is added |
-| `~/.config/dms/plugins/` | Adds `pandemoniumShots`, `pandemoniumBoard`, `pandemoniumKeeper`, `pandemoniumControl` and `pandemoniumIsland`, each folder name followed by a content hash |
+| `~/.config/dms/settings.json` | Lock command and desktop widgets; the launcher, workspace, CPU / memory and control center widgets in the bar are replaced by plugins, and her avatar is added |
+| `~/.config/dms/plugins/` | Adds `pandemoniumShots`, `pandemoniumBoard`, `pandemoniumKeeper`, `pandemoniumControl`, `pandemoniumIsland` and `pandemoniumLauncher`, each folder name followed by a content hash |
 | `~/.config/dms/archkit/` | Adds the wallpaper |
 | `~/.local/state/dms/session.json` | Wallpaper path and the position of the mood card |
 | `~/.config/quickshell/archkit-lock/` | Adds the lock screen |
 | `~/.cache/arch-kit/` | Downloaded official images and the crops made from them; `restore` keeps them, delete them by hand if you like |
 | `~/.config/niri/config.kdl` | Adds one include line marked `// arch-kit` at the end |
-| `~/.config/niri/archkit/` | Window looks are left alone; if you have a "lock and suspend" bind, an override is added that suspends only once locked |
+| `~/.config/niri/archkit/` | Window looks are left alone; if you have a "lock and suspend" bind, an override is added that suspends only once locked; binds that open the DMS launcher get an override that opens the new one |
 
 After a wallpaper change DMS regenerates the colour files of your apps as usual and runs your own matugen templates.
 
@@ -80,6 +92,7 @@ plugins/pandemoniumBoard/     scoreboard and performance page
 plugins/pandemoniumKeeper/    mood card and avatar
 plugins/pandemoniumControl/   control panel, and parts shared by the slanted panels
 plugins/pandemoniumIsland/    dynamic island
+plugins/pandemoniumLauncher/  launcher
 lock/                         lock screen
 ```
 

@@ -1,0 +1,1 @@
+../pandemoniumControl/Stage.qml

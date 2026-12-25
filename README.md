@@ -6,7 +6,7 @@ My Arch Linux desktop toolbox. Each kind of thing lives in its own folder.
 
 | Theme | For | Description |
 |---|---|---|
-| [Pandemonium](themes/pandemonium/) | niri + DankMaterialShell | Wallpaper, lock screen, dynamic island, control panel and performance page in the style of a bar in hell |
+| [Pandemonium](themes/pandemonium/) | niri + DankMaterialShell | Wallpaper, lock screen, launcher, dynamic island, control panel and performance page in the style of a bar in hell |
 
 ## Remote
 
