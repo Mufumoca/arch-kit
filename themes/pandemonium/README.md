@@ -13,6 +13,7 @@ A bar in hell, with P5R-style slanted colour blocks and hard offset shadows. The
 - **Scoreboard and performance page**: CPU versus RAM in the bar, with a column of liquid on each side that turns red at 85%. Left click opens the slanted performance page, right click opens DMS's own process list
 - **Launcher**: a wine list. Results on the left, a bottle label with icon, description and extra actions on the right. Search, ranking, files and plugins come from DMS itself. Left click on the bar button opens it, right click opens DMS's own launcher
 - **Fullscreen launcher**: the same search as a hand of cards on the game's table, with torn panels and brush strokes. The more often you open an app, the more roses its card lights up. Windows the app already has open are listed on the left; click one to jump there. This is the default; F11 switches between the two views, and the last one used is remembered
+- **Dock**: takes the place of DMS's dock if you use one at the bottom of the screen. A white slab slides to the app in use, icons push their neighbours aside under the pointer, and every open window is a dash. It hides until the pointer touches the edge. Pins, folders, menus, icon size, grouping and hiding follow the DMS dock settings; switch DMS's own dock on again there and this one steps back
 - **Dynamic island**: the collapsed state, notifications and volume/brightness popups are all slanted. Left click opens clock, weather and music, right click opens DMS's own panel
 - **Control panel**: slanted as a whole, with active items as white slashes. Left click opens it, right click opens DMS's own control center, and scrolling on the button changes the volume
 - **Colours**: your settings are left alone. With DMS's automatic colours on, window borders, terminal and so on follow the wallpaper; the glasses, scoreboard and slanted panels use their own fixed colours
@@ -41,6 +42,7 @@ To open the panels with shortcuts, bind these commands in niri:
 dms ipc call pandemonium-panel toggle     # control panel
 dms ipc call pandemonium-monitor toggle   # performance page
 dms ipc call pandemonium-island toggle    # dynamic island
+dms ipc call pandemonium-dock peek        # show the hidden dock for a moment
 dms ipc call pandemonium-launcher toggle  # launcher
 dms ipc call pandemonium-launcher view window   # small launcher from now on; full goes back, toggle switches
 ```
@@ -73,8 +75,8 @@ qs ipc -p ~/.config/quickshell/archkit-lock --any-display call lock unlock
 
 | Location | Change |
 |---|---|
-| `~/.config/dms/settings.json` | Lock command and desktop widgets; the launcher, workspace, CPU / memory and control center widgets in the bar are replaced by plugins, and her avatar is added |
-| `~/.config/dms/plugins/` | Adds `pandemoniumShots`, `pandemoniumBoard`, `pandemoniumKeeper`, `pandemoniumControl`, `pandemoniumIsland` and `pandemoniumLauncher`, each folder name followed by a content hash |
+| `~/.config/dms/settings.json` | Lock command and desktop widgets; the launcher, workspace, CPU / memory and control center widgets in the bar are replaced by plugins, and her avatar is added; an enabled dock gets auto-hide, magnification and wider icon spacing, and is switched off if it is at the bottom, where the theme's dock replaces it |
+| `~/.config/dms/plugins/` | Adds `pandemoniumShots`, `pandemoniumBoard`, `pandemoniumKeeper`, `pandemoniumControl`, `pandemoniumIsland`, `pandemoniumLauncher` and `pandemoniumDock`, each folder name followed by a content hash |
 | `~/.config/dms/archkit/` | Adds the wallpaper |
 | `~/.local/state/dms/session.json` | Wallpaper path and the position of the mood card |
 | `~/.config/quickshell/archkit-lock/` | Adds the lock screen |
@@ -97,6 +99,7 @@ plugins/pandemoniumKeeper/    mood card and avatar
 plugins/pandemoniumControl/   control panel, and parts shared by the slanted panels
 plugins/pandemoniumIsland/    dynamic island
 plugins/pandemoniumLauncher/  launcher
+plugins/pandemoniumDock/      dock
 lock/                         lock screen
 ```
 

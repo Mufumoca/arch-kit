@@ -153,7 +153,7 @@ Item {
         // Far off screen all places are the same, so nothing has to race across to get there
         s.goal = Math.max(low - pitch * 1.5, Math.min(high + pitch * 1.5, r.place));
         s.away = false;
-        s.raise = r.lit ? 1 : 0;
+        s.raise = r.raise ?? (r.lit ? 1 : 0);
         Object.assign(seats.itemAt(i), { entry: r.entry, flat: r.flat, hot: r.hot, lit: r.lit, away: false, seated: true });
     }
     function draw(i) {
@@ -164,13 +164,35 @@ Item {
         seat.lift = s.lift[0];
     }
 
-    // Answer a keystroke with a small wave that starts at the selected result
-    function kick() {
+    // New places for what is already seated: goals maps a key to { place, raise }
+    function steer(goals, spotAt) {
+        aim = spotAt;
+        for (let i = 0; i < all.length; i++) {
+            const s = all[i], g = goals[s.key];
+            if (!s.key || s.away || !g)
+                continue;
+            s.goal = g.place;
+            s.raise = g.raise;
+            if (!Theme.reduceMotion)
+                continue;
+            s.place = [s.goal, 0];
+            s.lift = [s.raise, 0];
+            draw(i);
+        }
+        if (Theme.reduceMotion)
+            spot = lead[0] = aim;
+        else
+            clock.running = true;
+    }
+
+    // Answer a keystroke with a small wave that starts at the selected result, or at the given place
+    function kick(from) {
+        const at = from ?? aim;
         if (Theme.reduceMotion || !punch)
             return;
         for (const s of all)
             if (s.key && !s.away && s.kick <= 0)
-                s.kick = 0.001 + Math.min(0.12, Math.abs(s.goal - aim) / pitch * 0.014);
+                s.kick = 0.001 + Math.min(0.12, Math.abs(s.goal - at) / pitch * 0.014);
         clock.running = true;
     }
 

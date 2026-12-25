@@ -1,0 +1,17 @@
+{
+    "id": "pandemoniumDock",
+    "name": "Pandemonium · Dock",
+    "description": "Slanted dock with a white slab that slides to the app in use. Pins, windows, previews and menus come from DMS's own dock",
+    "version": "0.1.0",
+    "author": "arch-kit",
+    "type": "daemon",
+    "capabilities": [
+        "daemon"
+    ],
+    "component": "./DockDaemon.qml",
+    "icon": "dock_to_bottom",
+    "requires_dms": ">=2.2.0",
+    "permissions": [
+        "settings_read"
+    ]
+}

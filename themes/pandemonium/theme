@@ -53,11 +53,15 @@ NIRI_DEST = CONFIG / "niri" / "archkit" / "pandemonium.kdl"
 
 SHOTS, BOARD, KEEPER, CONTROL, ISLAND = "pandemoniumShots", "pandemoniumBoard", "pandemoniumKeeper", "pandemoniumControl", "pandemoniumIsland"
 LAUNCHER = "pandemoniumLauncher"
-ALL_PLUGINS = (SHOTS, BOARD, KEEPER, CONTROL, ISLAND, LAUNCHER)
+DOCK = "pandemoniumDock"
+ALL_PLUGINS = (SHOTS, BOARD, KEEPER, CONTROL, ISLAND, LAUNCHER, DOCK)
+BOTTOM = 1  # position of a bar or dock in the DMS settings
 KEEPER_DESKTOP = "dw_archkit_keeper"
 LOCK_KEY = "customPowerActionLock"
 THEME_KEYS = ("currentThemeName", "currentThemeCategory", "customThemeFile")
 SECTIONS = ("leftWidgets", "centerWidgets", "rightWidgets")
+# DMS's own dock options. magnificationExpand stays off: it sends DMS 2.2.1 into binding loops
+DOCK_OPTIONS = {"autoHide": True, "magnification": True, "magnificationScale": 130, "itemSpacing": 10}
 INCLUDE = 'include optional=true "archkit/pandemonium.kdl" // arch-kit'
 
 BACKUP_FILES = (
@@ -204,6 +208,35 @@ def swap_out(bar, saved):
             else:
                 out.append(w)
         bar[section] = out
+
+
+def tune_docks(settings, state):
+    """Set the dock options once per dock, so that changes made in the DMS settings afterwards are kept.
+    A dock at the bottom is switched off in DMS, which is what makes the theme's dock take its place."""
+    done = state.setdefault("docks", {})
+    for dock in settings.get("dockConfigs") or []:
+        if not dock.get("enabled"):
+            continue
+        kept = done.get(dock.get("id"))
+        new = {}
+        if kept is None:
+            kept = done[dock.get("id")] = {}
+            new = {k: v for k, v in DOCK_OPTIONS.items() if not (k == "autoHide" and dock.get("smartAutoHide"))}
+        if dock.get("position") == BOTTOM and "enabled" not in kept:
+            new["enabled"] = False
+        kept.update({k: dock.get(k) for k in new})
+        dock.update(new)
+
+
+def untune_docks(settings, state):
+    for dock in settings.get("dockConfigs") or []:
+        for k, old in state.get("docks", {}).get(dock.get("id"), {}).items():
+            if dock.get(k) != {**DOCK_OPTIONS, "enabled": False}[k]:
+                continue
+            if old is None:
+                dock.pop(k)
+            else:
+                dock[k] = old
 
 
 def niri_without_include(text):
@@ -393,6 +426,7 @@ def cmd_apply(args):
         for pid, widgets in saved.items():
             if widgets:
                 kept[pid] = widgets
+    tune_docks(settings, state)
     write_json(STATE_FILE, state)
     drop_fixed_theme(settings, state)
     settings[LOCK_KEY] = shlex.quote(str(LOCK_DEST / "lock.sh"))
@@ -437,6 +471,7 @@ def cmd_restore(args):
     settings = read_json(SETTINGS)
     for bar in settings.get("barConfigs") or []:
         swap_out(bar, state["bars"].get(bar.get("id"), {}))
+    untune_docks(settings, state)
     drop_fixed_theme(settings, state)
     if "archkit-lock/lock.sh" in (settings.get(LOCK_KEY) or ""):
         settings.pop(LOCK_KEY)
