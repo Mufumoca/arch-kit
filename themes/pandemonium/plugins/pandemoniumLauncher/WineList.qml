@@ -149,6 +149,13 @@ Item {
         clip: true
         model: panel.ctl.flatModel.length
         currentIndex: panel.ctl.selectedFlatIndex
+        // A new row count makes the view jump to row 0, a heading; point it at the selection again, without sliding there
+        onModelChanged: {
+            highlightMoveDuration = 0;
+            currentIndex = Qt.binding(() => panel.ctl.selectedFlatIndex);
+            forceLayout();
+            highlightMoveDuration = Qt.binding(() => Theme.reduceMotion ? 0 : 110);
+        }
         boundsBehavior: Flickable.StopAtBounds
         highlightRangeMode: ListView.ApplyRange
         preferredHighlightBegin: 34
