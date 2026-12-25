@@ -1,8 +1,8 @@
 #!/bin/sh
-# 万魔殿锁屏。DMS 的 customPowerActionLock 指向本脚本。
-#   lock.sh          上锁，立即返回
-#   lock.sh --wait   等合成器确认上锁再返回，可接 `&& systemctl suspend`
-# 锁屏出意外时，可切到 TTY 登录后执行：
+# Pandemonium lock screen. DMS's customPowerActionLock points at this script.
+#   lock.sh          lock and return at once
+#   lock.sh --wait   return once the compositor confirms the lock; can be followed by `&& systemctl suspend`
+# If the lock screen misbehaves, log in on a TTY and run:
 #   qs ipc -p ~/.config/quickshell/archkit-lock --any-display call lock unlock
 dir=$(dirname "$(readlink -f "$0")")
 run="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/archkit-lock"
@@ -10,17 +10,17 @@ run="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/archkit-lock"
 if [ "$1" = "--supervise" ]; then
     exec 9>"$run.flock"
     until flock -n 9; do
-        [ -e "$run.released" ] || exit 0 # 已经锁着
-        sleep 0.1                        # 上一次正在播解锁动画，等它退出再锁
+        [ -e "$run.released" ] || exit 0 # already locked
+        sleep 0.1                        # the previous one is still playing its unlock animation
     done
     rm -f "$run.secure" "$run.released" "$run.refused"
     tries=0
-    # 锁屏进程异常退出时会话仍是锁住的，重新拉起来才能输密码
+    # If the locker crashes the session stays locked; it has to be started again to accept a password
     while [ "$tries" -lt 4 ]; do
         env -u QS_CONFIG_PATH -u QS_CONFIG_NAME QT_QPA_PLATFORM=wayland qs -p "$dir" 9>&- >/dev/null 2>&1
         if [ -e "$run.released" ]; then
-            rm -f "$run.secure" # released 留给下次上锁时清，排队中的上锁要靠它判断
-            # DMS 靠这个信号知道自定义锁屏已结束，否则下次 loginctl lock-session 不生效
+            rm -f "$run.secure" # released is cleared by the next lock; a queued lock relies on it
+            # This tells DMS that the custom locker is done; without it the next loginctl lock-session has no effect
             loginctl unlock-session >/dev/null 2>&1
             exit 0
         fi
@@ -28,7 +28,7 @@ if [ "$1" = "--supervise" ]; then
         tries=$((tries + 1))
         sleep 0.3
     done
-    # 反复失败：退回 DMS 自带锁屏
+    # Keeps failing: fall back to DMS's own lock screen
     dms ipc call settings set customPowerActionLock ""
     dms ipc call lock lock
     sleep 1
@@ -36,7 +36,7 @@ if [ "$1" = "--supervise" ]; then
     exit 1
 fi
 
-# 没有锁着时，清掉上次可能残留的标记
+# When not locked, clear a marker that may be left from last time
 flock -n "$run.flock" rm -f "$run.secure"
 setsid -f "$0" --supervise >/dev/null 2>&1 </dev/null
 [ "$1" = "--wait" ] || exit 0

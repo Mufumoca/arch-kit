@@ -33,7 +33,7 @@ PluginComponent {
             NiriService.switchToWorkspace(shots[i + dir].id);
     }
 
-    // 触摸板会送来很多小增量，攒够一格再切
+    // Touchpads send many small deltas; switch only after a full step
     pillWheelAction: wheel => {
         wheelAcc += wheel.angleDelta.y || wheel.angleDelta.x;
         if (Math.abs(wheelAcc) < 120)
@@ -42,7 +42,7 @@ PluginComponent {
         wheelAcc = 0;
     }
 
-    // 内联组件看不到外层 id，需要的值全部从属性传入
+    // Inline components cannot see outer ids, so every value comes in through properties
     component ShotGlass: Item {
         id: glass
 
@@ -141,7 +141,7 @@ PluginComponent {
             }
         }
 
-        // 错位的双层斜块：白在下、红在上
+        // Two offset slanted blocks: white below, red on top
         SlashBlock {
             visible: shot.active
             x: 2
@@ -191,7 +191,7 @@ PluginComponent {
         }
     }
 
-    // 模型用数量而不是数组：数组每次更新都会重建杯子，倒酒动画就没了
+    // The model is a count, not an array: an array would rebuild the glasses on every update and lose the pouring animation
     horizontalBarPill: Component {
         Row {
             spacing: Math.round(root.glassH * 0.3)

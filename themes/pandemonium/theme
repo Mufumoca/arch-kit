@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""一键应用 / 还原「万魔殿」桌面主题（niri + DankMaterialShell）。
+"""Apply or restore the Pandemonium desktop theme (niri + DankMaterialShell).
 
-  theme apply      备份后应用，重复执行等于更新
-  theme restore    只撤销主题改过的项，其余设置保持不动
-  theme status     查看当前状态
+  theme apply      back up, then apply; run it again to update
+  theme restore    undo only what the theme changed, leave other settings alone
+  theme status     show the current state
 
-  --no-ipc            只写文件，不通知正在运行的 DMS
+  --no-ipc            write files only, do not notify the running DMS
 """
 import argparse
 import hashlib
@@ -30,14 +30,15 @@ STATE = STATE_HOME / "arch-kit"
 STATE_FILE = STATE / "state.json"
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "arch-kit" / "pandemonium"
 
-# 官方素材，©Alliance Arts Inc.，角色设计 odyk。条款禁止再分发，所以只下载到本机，不进仓库
+# Official assets, ©Alliance Arts Inc., character design by odyk. The terms forbid redistribution,
+# so they are only downloaded to this machine and never enter the repo
 # https://alliance-arts.co.jp/en/news-detail/2794/
 ASSET_BASE = "https://alliance-arts.co.jp/cms/wp-content/uploads/2026/"
 ASSETS = {
     "keyvisual.png": ("12/PGST_KeyVisual.png", "bcfd99bc3dfbeec299d6f6866a18ac50cfac0e90c64905c856eb683dc60778a1"),
     "sheet.png": ("04/Femme_Soule1_v2.png", "fcc734fc10f14dc38ac218b1582720ca5346adf314f3a3466006f271b461e636"),
 }
-# 设定稿左侧四个表情的纵坐标，每格 1300x1186，左边界 671
+# Vertical offsets of the four faces on the left of the character sheet; 1300x1186 each, left edge at 671
 FACES = {"sober": 994, "tipsy": 2418, "drunk": 5366, "sleep": 3902, "sulk": 3902}
 
 DMS = CONFIG / "dms"
@@ -70,7 +71,7 @@ BACKUP_FILES = (
 
 
 def die(msg):
-    sys.exit(f"错误：{msg}")
+    sys.exit(f"Error: {msg}")
 
 
 def read_json(path, default=None):
@@ -78,14 +79,14 @@ def read_json(path, default=None):
         return json.loads(path.read_text())
     except FileNotFoundError:
         if default is None:
-            die(f"找不到 {path}")
+            die(f"{path} not found")
         return default
     except json.JSONDecodeError as e:
-        die(f"{path} 不是有效的 JSON（{e}），未做改动")
+        die(f"{path} is not valid JSON ({e}); nothing was changed")
 
 
 def write_atomic(path, text):
-    # 配置可能是指向 dotfiles 仓库的软链接，写到真实文件上，别把链接替换掉
+    # The config may be a symlink into a dotfiles repo: write to the real file, do not replace the link
     path = path.resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.archkit-tmp")
@@ -112,7 +113,7 @@ def widget_id(w):
 
 
 def is_cpu_or_ram(w):
-    """只认单纯显示 CPU / 内存的 sysmon，显示温度、网速等的保留。"""
+    """Only sysmon widgets that show nothing but CPU / memory; ones with temperature, network etc. are kept."""
     if isinstance(w, str) or widget_id(w) != "sysmon":
         return False
     metrics = w.get("metrics") or []
@@ -124,25 +125,25 @@ def digest(path):
 
 
 def fetch_art():
-    """下载官方图并裁好，返回图片目录。主题文件夹的 art/ 里有同名文件时优先用。"""
+    """Download and crop the official images, return their folder. Files of the same name in the theme's art/ win."""
     if not shutil.which("magick"):
-        die("需要 ImageMagick（magick）来裁切图片")
+        die("ImageMagick (magick) is needed to crop the images")
     CACHE.mkdir(parents=True, exist_ok=True)
     for name, (path, want) in ASSETS.items():
         dest = CACHE / name
         if digest(dest) == want:
             continue
-        print(f"下载官方素材：{ASSET_BASE}{path}")
+        print(f"Downloading official asset: {ASSET_BASE}{path}")
         part = dest.with_suffix(".part")
         try:
             req = urllib.request.Request(ASSET_BASE + path, headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(req, timeout=60) as r, part.open("wb") as f:
                 shutil.copyfileobj(r, f)
         except OSError as e:
-            die(f"下载失败（{e}），未做改动")
+            die(f"Download failed ({e}); nothing was changed")
         if digest(part) != want:
             part.unlink()
-            die(f"{name} 和预期的不一致，官方可能换了图，未做改动")
+            die(f"{name} is not the expected file, the publisher may have replaced it; nothing was changed")
         part.replace(dest)
 
     art = CACHE / "art"
@@ -155,7 +156,7 @@ def fetch_art():
         subprocess.run(["magick", str(CACHE / "keyvisual.png"), "-quality", "94", str(art / "wallpaper.jpg")], check=True)
         subprocess.run(["magick", str(CACHE / "sheet.png"), *crops, "null:"], check=True)
     except subprocess.CalledProcessError:
-        die("图片裁切失败，未做改动")
+        die("Cropping the images failed; nothing was changed")
     for own in (THEME / "art").glob("*"):
         if (art / own.name).exists():
             shutil.copyfile(own, art / own.name)
@@ -168,7 +169,7 @@ def install_art(art, dest):
 
 
 def swap_in(bar):
-    """换上酒杯、记分板和控制面板按钮，返回被换下来的原组件。"""
+    """Swap in the glasses, scoreboard and control panel button; return the widgets they replaced."""
     replaces = {"workspaceSwitcher": SHOTS, "controlCenterButton": CONTROL}
     saved = {SHOTS: [], BOARD: [], CONTROL: []}
     for section in SECTIONS:
@@ -183,7 +184,7 @@ def swap_in(bar):
             saved[target].append(w)
         if section in bar:
             bar[section] = out
-    # 看板娘头像放在记分板左边
+    # The mascot's avatar goes to the left of the scoreboard
     if not any(widget_id(w) == KEEPER for section in SECTIONS for w in bar.get(section) or []):
         right = bar.setdefault("rightWidgets", [])
         at = next((i for i, w in enumerate(right) if widget_id(w) == BOARD), len(right))
@@ -209,7 +210,7 @@ def niri_without_include(text):
 
 
 def write_niri_config(text):
-    """先在同目录写临时文件做校验，通过才替换，坏配置不会落盘。"""
+    """Validate a temporary file in the same folder first, so a broken config never replaces the real one."""
     real = NIRI_CONFIG.resolve()
     probe = real.with_name(".config.archkit-check.kdl")
     probe.write_text(text)
@@ -218,14 +219,14 @@ def write_niri_config(text):
     finally:
         probe.unlink()
     if r.returncode != 0:
-        die(f"niri 配置校验失败，未改动 config.kdl：\n{r.stderr.strip()}")
+        die(f"niri rejected the config; config.kdl was not changed:\n{r.stderr.strip()}")
     write_atomic(NIRI_CONFIG, text)
 
 
 def backup():
     stamp = time.strftime("%Y%m%d-%H%M%S")
     dest, n = STATE / "backups" / stamp, 1
-    while dest.exists():  # 同一秒内重复执行时不能覆盖上一份
+    while dest.exists():  # two runs in the same second must not overwrite each other
         n += 1
         dest = STATE / "backups" / f"{stamp}-{n}"
     dest.mkdir(parents=True)
@@ -240,7 +241,7 @@ def backup():
 
 
 def drop_fixed_theme(settings, state):
-    """旧版 arch-kit 把配色换成了固定主题，这里换回用户自己的（通常是自动取色）。"""
+    """Older arch-kit versions set a fixed colour theme; put the user's own back (usually automatic colours)."""
     if settings.get("customThemeFile") != str(THEME_DEST):
         return
     if settings.get("currentThemeName") == "custom":
@@ -252,7 +253,7 @@ def drop_fixed_theme(settings, state):
 
 
 def suspend_binds():
-    """自定义锁屏是异步启动的，「锁屏 && 挂起」的快捷键要改成等锁好再挂起。"""
+    """The custom locker starts asynchronously, so "lock && suspend" binds have to wait for the lock."""
     pattern = re.compile(r"dms ipc call lock lock\s*&&\s*systemctl suspend")
     fixed = f"{shlex.quote(str(LOCK_DEST / 'lock.sh'))} --wait && systemctl suspend"
     found = []
@@ -264,7 +265,7 @@ def suspend_binds():
                 found.append("    " + pattern.sub(lambda _: fixed, line).strip())
     if not found:
         return ""
-    return "\n// 锁好屏再挂起，避免唤醒时闪过桌面\nbinds {\n" + "\n".join(dict.fromkeys(found)) + "\n}\n"
+    return "\n// Suspend only once locked, so the desktop does not flash on resume\nbinds {\n" + "\n".join(dict.fromkeys(found)) + "\n}\n"
 
 
 def set_wallpaper(path, live):
@@ -294,7 +295,7 @@ def wait_plugin(pid, present):
 
 
 def install_plugin(pid, art, live):
-    """文件夹名带内容摘要：DMS 会缓存文件夹里的文件列表，往旧文件夹加新文件它认不出来。"""
+    """The folder name carries a content hash: DMS caches a folder's file list and misses files added to an old one."""
     build = DMS / ".archkit-build"
     shutil.rmtree(build, ignore_errors=True)
     shutil.copytree(PLUGINS / pid, build)
@@ -319,11 +320,11 @@ def install_plugin(pid, art, live):
         build.rename(dest)
     if live:
         if not wait_plugin(pid, True):
-            die(f"DMS 没有扫描到插件 {pid}。重启 DMS（dms restart）后再执行一次 apply")
+            die(f"DMS did not find the plugin {pid}. Restart DMS (dms restart) and run apply again")
         if ipc("plugins", "status", pid) != "loaded":
-            result = ipc("plugins", "enable", pid) or "无响应"
+            result = ipc("plugins", "enable", pid) or "no response"
             if "SUCCESS" not in result or ipc("plugins", "status", pid) != "loaded":
-                die(f"插件 {pid} 加载失败：{result}。重启 DMS（dms restart）后再执行一次 apply")
+                die(f"Plugin {pid} failed to load: {result}. Restart DMS (dms restart) and run apply again")
         return
     data = read_json(PLUGIN_SETTINGS, {})
     data.setdefault(pid, {})["enabled"] = True
@@ -333,13 +334,13 @@ def install_plugin(pid, art, live):
 def cmd_apply(args):
     settings = read_json(SETTINGS)
     if not NIRI_CONFIG.exists():
-        die(f"找不到 {NIRI_CONFIG}")
+        die(f"{NIRI_CONFIG} not found")
     if not any(b.get("enabled", True) for b in settings.get("barConfigs") or []):
-        die("settings.json 里没有启用的状态栏")
+        die("settings.json has no enabled bar")
     live = not args.no_ipc and ipc("plugins", "list") is not None
 
     art = fetch_art()
-    print(f"备份：{backup()}")
+    print(f"Backup: {backup()}")
 
     state = read_json(STATE_FILE, {"bars": {}})
     state.pop("window_colors", None)
@@ -347,7 +348,7 @@ def cmd_apply(args):
         state["lock"] = settings.get(LOCK_KEY)
     write_json(STATE_FILE, state)
 
-    write_atomic(NIRI_DEST, "// 由 arch-kit 生成，只放快捷键覆盖，不改窗口外观和颜色\n" + suspend_binds())
+    write_atomic(NIRI_DEST, "// Generated by arch-kit. Only holds bind overrides; window looks and colours are left alone\n" + suspend_binds())
     WALL_DEST.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(art / "wallpaper.jpg", WALL_DEST)
     shutil.copytree(LOCK, LOCK_DEST, dirs_exist_ok=True)
@@ -355,7 +356,7 @@ def cmd_apply(args):
     for pid in ALL_PLUGINS:
         install_plugin(pid, art, live)
 
-    # 启用插件期间 DMS 可能写过设置，重新读一遍再改
+    # DMS may have written its settings while plugins were enabled, so read them again
     settings = read_json(SETTINGS)
     for bar in settings["barConfigs"]:
         if not bar.get("enabled", True):
@@ -371,40 +372,40 @@ def cmd_apply(args):
     desktop = settings.setdefault("desktopWidgetInstances", [])
     for w in desktop:
         if w.get("id") == KEEPER_DESKTOP:
-            w["name"] = "梵·醺儿"
+            w["name"] = "Femme Soule"
     if not any(w.get("id") == KEEPER_DESKTOP for w in desktop):
-        desktop.append({"id": KEEPER_DESKTOP, "widgetType": KEEPER, "name": "梵·醺儿", "enabled": True, "config": {"displayPreferences": ["all"]}})
+        desktop.append({"id": KEEPER_DESKTOP, "widgetType": KEEPER, "name": "Femme Soule", "enabled": True, "config": {"displayPreferences": ["all"]}})
     write_json(SETTINGS, settings)
 
     session = read_json(SESSION, {})
     if session.get("perMonitorWallpaper") or session.get("wallpaperCyclingEnabled"):
-        print(f"你开了分屏壁纸或自动轮换，壁纸没有改。想用的话手动选 {WALL_DEST}")
+        print(f"Per-monitor or cycling wallpapers are on, so the wallpaper was left alone. To use it, pick {WALL_DEST} yourself")
     elif session.get("wallpaperPath") != str(WALL_DEST):
         current = session.get("wallpaperPath") or ""
-        if Path(current).parent != WALL_DEST.parent:  # 旧版 arch-kit 自己的壁纸不算用户的
+        if Path(current).parent != WALL_DEST.parent:  # a wallpaper from an older arch-kit is not the user's own
             state["wallpaper"] = current
             write_json(STATE_FILE, state)
         if not set_wallpaper(str(WALL_DEST), live):
-            print("壁纸没有设置成功，可在 DMS 设置里手动选", WALL_DEST)
+            print("The wallpaper could not be set; pick it in the DMS settings:", WALL_DEST)
     if live:
-        time.sleep(2)  # 等 DMS 切换完，再删它可能还在读的旧图
-    (DMS / "archkit" / "wallpaper.jpg").unlink(missing_ok=True)  # 旧版的壁纸
-    THEME_DEST.unlink(missing_ok=True)  # 旧版的固定配色
+        time.sleep(2)  # let DMS finish switching before deleting the old image it may still be reading
+    (DMS / "archkit" / "wallpaper.jpg").unlink(missing_ok=True)  # wallpaper of older versions
+    THEME_DEST.unlink(missing_ok=True)  # fixed colours of older versions
 
     text = niri_without_include(NIRI_CONFIG.read_text())
     write_niri_config(text + ("" if text.endswith("\n") else "\n") + INCLUDE + "\n")
 
-    print(f"已应用「万魔殿」。还原：{THEME / 'theme'} restore")
+    print(f"Pandemonium applied. To undo: {THEME / 'theme'} restore")
     if not live:
-        print("DMS 未运行或使用了 --no-ipc，下次启动 DMS 时生效")
+        print("DMS is not running or --no-ipc was used; this takes effect the next time DMS starts")
 
 
 def cmd_restore(args):
     if not STATE_FILE.exists():
-        die("没有应用记录，无需还原")
+        die("Nothing was applied, so there is nothing to restore")
     state = read_json(STATE_FILE)
     live = not args.no_ipc and ipc("plugins", "list") is not None
-    print(f"备份：{backup()}")
+    print(f"Backup: {backup()}")
 
     settings = read_json(SETTINGS)
     for bar in settings.get("barConfigs") or []:
@@ -417,7 +418,7 @@ def cmd_restore(args):
     if "desktopWidgetInstances" in settings:
         settings["desktopWidgetInstances"] = [w for w in settings["desktopWidgetInstances"] if w.get("id") != KEEPER_DESKTOP]
         if not settings["desktopWidgetInstances"]:
-            settings.pop("desktopWidgetInstances")  # DMS 的默认值就是空
+            settings.pop("desktopWidgetInstances")  # empty is the DMS default
     write_json(SETTINGS, settings)
 
     if "wallpaper" in state and read_json(SESSION, {}).get("wallpaperPath") == str(WALL_DEST):
@@ -426,7 +427,7 @@ def cmd_restore(args):
     write_niri_config(niri_without_include(NIRI_CONFIG.read_text()))
 
     if live:
-        time.sleep(1.5)  # 等状态栏和桌面先放下这些组件
+        time.sleep(1.5)  # let the bar and desktop release the widgets first
         ipc("pandemonium", "forget")
         for pid in ALL_PLUGINS:
             ipc("plugins", "disable", pid)
@@ -449,19 +450,19 @@ def cmd_restore(args):
         if f.parent.is_dir() and not any(f.parent.iterdir()):
             f.parent.rmdir()
     STATE_FILE.unlink()
-    print("已还原。备份保留在", STATE / "backups")
+    print("Restored. Backups are kept in", STATE / "backups")
 
 
 def cmd_status(_args):
-    print("主题：", "已应用「万魔殿」" if STATE_FILE.exists() else "未应用")
+    print("Theme:", "Pandemonium applied" if STATE_FILE.exists() else "not applied")
     backups = sorted((STATE / "backups").glob("*"))
-    print(f"备份：{len(backups)} 份" + (f"，最新 {backups[-1]}" if backups else ""))
+    print(f"Backups: {len(backups)}" + (f", latest {backups[-1]}" if backups else ""))
 
 
 def main():
     p = argparse.ArgumentParser(prog="theme", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=("apply", "restore", "status"))
-    p.add_argument("--no-ipc", action="store_true", help="只写文件，不通知正在运行的 DMS")
+    p.add_argument("--no-ipc", action="store_true", help="write files only, do not notify the running DMS")
     args = p.parse_args()
     {"apply": cmd_apply, "restore": cmd_restore, "status": cmd_status}[args.command](args)
 

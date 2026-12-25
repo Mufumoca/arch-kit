@@ -1,7 +1,7 @@
 {
     "id": "pandemoniumKeeper",
-    "name": "万魔殿 · 梵·醺儿",
-    "description": "看板娘：系统越忙她越醉，深夜会睡着，太久没更新会生气。状态栏头像 + 桌面卡片",
+    "name": "Pandemonium · Femme Soule",
+    "description": "Mascot: the busier the system, the drunker she gets; she sleeps late at night and sulks when updates are overdue. Bar avatar + desktop card",
     "version": "0.3.0",
     "author": "arch-kit",
     "type": "composite",

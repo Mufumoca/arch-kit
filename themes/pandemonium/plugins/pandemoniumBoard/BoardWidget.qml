@@ -13,7 +13,7 @@ PluginComponent {
     readonly property real ram: DgopService.memoryUsage
     readonly property real gaugeH: Math.max(14, Math.round(widgetThickness * 0.68))
 
-    // 状态栏隐藏时不采样
+    // No sampling while the bar is hidden
     property Ref statsRef: Ref {
         service: DgopService
         modules: ["cpu", "memory"]
@@ -26,7 +26,7 @@ PluginComponent {
         })
     pillRightClickAction: () => openOriginal()
 
-    // 和 DMS 自带组件一样走 PopoutManager，由它统一处理开关和互斥；弹窗是懒加载的，要先激活
+    // Go through PopoutManager like DMS's own widgets, so it handles toggling and exclusivity; the popout is lazy-loaded and must be activated first
     function openOriginal() {
         const loader = PopoutService.processListPopoutLoader;
         const anchor = pillAnchor();
@@ -72,7 +72,7 @@ PluginComponent {
         }
     }
 
-    // 斜块标签 + 衬线比分
+    // Slanted label + serif score
     component Score: Row {
         id: score
 
@@ -115,7 +115,7 @@ PluginComponent {
             }
         }
 
-        // 占住三位数的宽度，数值跳动时状态栏不会左右晃
+        // Reserve three digits so the bar does not shift as the value changes
         Item {
             anchors.verticalCenter: parent.verticalCenter
             width: metrics.width

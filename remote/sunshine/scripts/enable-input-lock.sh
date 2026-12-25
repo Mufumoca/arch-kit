@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ $EUID -ne 0 ]]; then
-  echo "请使用 sudo 运行此脚本：sudo $0"
+  echo "Run this script with sudo: sudo $0"
   exit 1
 fi
 
@@ -14,4 +14,4 @@ RULE
 udevadm control --reload-rules
 udevadm trigger --subsystem-match=input
 
-echo "✅ 已允许当前登录用户独占本机键鼠，立即生效。下次远程连入时，本机键鼠会停用。"
+echo "✅ The logged-in user may now grab the local keyboard and mouse, effective immediately. They will be blocked from the next remote session on."

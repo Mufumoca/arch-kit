@@ -1,6 +1,6 @@
 import QtQuick
 
-// 眼部特写条：窗口是斜的，图片反向补偿，人物不变形
+// Eye close-up strip: the window is slanted and the image is skewed back, so the character is not distorted
 Item {
     id: eyes
     property real k: 0.2

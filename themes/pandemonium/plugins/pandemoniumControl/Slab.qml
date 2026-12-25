@@ -1,6 +1,6 @@
 import QtQuick
 
-// 向右倾斜的平行四边形，k 是斜率
+// Parallelogram leaning right; k is the slope
 Rectangle {
     id: slab
     property real k: 0.2

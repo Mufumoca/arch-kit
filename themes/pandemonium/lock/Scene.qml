@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell
 
-// 一块屏幕上的锁屏画面。stage 用壁纸坐标（2560x1440），整体缩放铺满屏幕
+// The lock screen on one output. stage uses wallpaper coordinates (2560x1440) and is scaled to fill the screen
 FocusScope {
     id: root
 
@@ -62,7 +62,7 @@ FocusScope {
             }
             scolding = false;
         }
-        // 输错时酒杯由 failAnim 打翻后再清掉
+        // On a wrong password failAnim knocks the glasses over before they are cleared
         if (length === 0 && failAnim.running)
             return;
         while (glasses.count < length)
@@ -193,7 +193,7 @@ FocusScope {
             asynchronous: false
         }
 
-        // ── 时钟 ──
+        // ── Clock ──
         Item {
             x: 150 - (1 - root.enter) * 900
             y: 80
@@ -240,7 +240,7 @@ FocusScope {
             }
         }
 
-        // ── 表情卡片 ──
+        // ── Mood card ──
         Item {
             x: 1990 + (1 - root.enter) * 700
             y: 770
@@ -259,7 +259,7 @@ FocusScope {
             }
         }
 
-        // ── 台词 ──
+        // ── Lines ──
         Item {
             id: bubble
             x: 1960 - width
@@ -282,7 +282,7 @@ FocusScope {
             }
         }
 
-        // ── 酒杯密码 ──
+        // ── Password glasses ──
         Item {
             x: 830
             y: 1196

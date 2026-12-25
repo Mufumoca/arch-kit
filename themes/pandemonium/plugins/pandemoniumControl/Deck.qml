@@ -4,7 +4,7 @@ import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
 
-// 面板内容。t 从 0 到 1 驱动入场
+// Panel content. t runs from 0 to 1 and drives the entrance
 Item {
     id: deck
 
@@ -27,13 +27,13 @@ Item {
     function lean(y) {
         return k * (bodyH - y);
     }
-    // 第 i 个元素比面板晚一点滑进来
+    // Item i slides in slightly after the panel
     function late(i) {
         const p = Math.max(0, Math.min(1, (t - 0.18 - i * 0.055) / 0.5));
         return Math.pow(1 - p, 3) * 150;
     }
 
-    // ── 开关 ──
+    // ── Toggles ──
     readonly property bool wired: NetworkService.ethernetConnected || NetworkService.cellularConnected
     readonly property var btDevice: (BluetoothService.adapter?.devices?.values ?? []).find(d => d?.connected) ?? null
     readonly property var rows: [
@@ -44,7 +44,7 @@ Item {
             on: wired || NetworkService.wifiEnabled,
             usable: NetworkService.networkAvailable,
             section: "network",
-            // 有线没有可切换的开关，点了直接进细项
+            // Wired has nothing to toggle, so a click opens the details
             act: () => wired ? deck.detailRequested("network") : NetworkService.toggleWifiRadio()
         },
         {
@@ -85,7 +85,7 @@ Item {
         }
     ]
 
-    // ── 音量和亮度 ──
+    // ── Volume and brightness ──
     readonly property var sink: AudioService.sink
     readonly property bool muted: sink?.audio?.muted ?? false
     readonly property var lights: {
@@ -216,7 +216,7 @@ Item {
         }
     }
 
-    // 吃掉落在面板上的点击，免得被当成点到外面
+    // Swallow clicks on the panel so they do not count as clicks outside
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons

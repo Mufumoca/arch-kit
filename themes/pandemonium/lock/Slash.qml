@@ -1,6 +1,6 @@
 import QtQuick
 
-// 解锁转场：红黑斜条左右交错。cover 0→1 盖满屏幕，wipe 0→1 滑走露出桌面
+// Unlock transition: interleaved red and black slashes. cover 0→1 fills the screen, wipe 0→1 slides away to the desktop
 Item {
     id: root
 

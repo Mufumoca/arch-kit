@@ -10,7 +10,7 @@ Item {
     readonly property string mark: "archkitIslandSkin"
 
     function hosts() {
-        // 路由器里是外层窗口，灵动岛本体在 body 里
+        // The router holds the outer window; the island itself is in body
         return (PopoutService.dankIslandRouter?.hosts() ?? []).map(h => h?.body ?? h).filter(h => h?.surface && h.islandController);
     }
     function skinsOf(host) {
@@ -37,7 +37,7 @@ Item {
             onOpenRequested: stage.toggle(host.screen?.name ?? "")
         }
     }
-    // 状态栏重建后外观会跟着消失，定时补上
+    // The skin disappears when the bar is rebuilt, so put it back periodically
     Timer {
         interval: 2000
         running: true

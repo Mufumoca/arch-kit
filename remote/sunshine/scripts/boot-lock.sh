@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
-# 由 niri 启动（sunshine-virtual.kdl）：自动登录后立即锁屏并确认锁上，之后保证至少有一块屏可供 Sunshine 采集。
+# Started by niri (sunshine-virtual.kdl): locks right after autologin and confirms it, then keeps at least one output alive for Sunshine to capture.
 exec /usr/bin/python3 "$(dirname "$(readlink -f "$0")")/niri-display.py" boot

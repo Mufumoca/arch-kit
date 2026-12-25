@@ -3,7 +3,7 @@ import Quickshell.Io
 import qs.Common
 import qs.Services
 
-// 只在这里判断心情和挑台词，状态栏和桌面两处通过全局变量读取
+// Mood and lines are decided only here; the bar and the desktop card read them through global variables
 Item {
     id: root
 
@@ -38,7 +38,7 @@ Item {
         say(pool[Math.floor(Math.random() * pool.length)].replace("%d", staleDays));
     }
 
-    // 升高和回落用不同的门槛，避免在边界上来回变脸
+    // Different thresholds for rising and falling, so the mood does not flicker at a boundary
     function decide() {
         const h = new Date().getHours();
         if (load >= (mood === "drunk" ? 70 : 85))
@@ -118,7 +118,7 @@ Item {
 
         function mood(name: string): string {
             if (name !== "auto" && !root.lines[name])
-                return "可用：auto " + Object.keys(root.lines).join(" ");
+                return "Available: auto " + Object.keys(root.lines).join(" ");
             root.forced = name === "auto" ? "" : name;
             root.refresh();
             return root.mood;
@@ -126,7 +126,7 @@ Item {
         function status(): string {
             return `${root.mood} load=${Math.round(root.load)} staleDays=${root.staleDays}`;
         }
-        // arch-kit restore 用：忘掉桌面立绘的位置
+        // Used by arch-kit restore: forget the position of the desktop card
         function forget(): string {
             SessionData.removeDesktopWidgetInstancePositions("dw_archkit_keeper");
             return "OK";

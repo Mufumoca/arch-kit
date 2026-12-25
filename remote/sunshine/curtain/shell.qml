@@ -3,8 +3,8 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 
-// 远控期间盖在本机屏幕上的画面，由 niri-display.py 启动。
-// 实体键鼠由 input-guard 独占，所以这里没有可点的按钮；密码也由它读取，只传来字符个数。
+// Privacy screen covering the local monitors during a remote session, started by niri-display.py.
+// input-guard holds the physical keyboard and mouse, so there is nothing to click here; it also reads the password and only sends the character count.
 ShellRoot {
     id: root
 
@@ -14,11 +14,11 @@ ShellRoot {
     readonly property double since: Number(Quickshell.env("CURTAIN_SINCE") || 0) * 1000
 
     property string phase: "active" // active | ending | lockFailed
-    property int input: -1          // 实体键鼠：-1 未知，0 没能停用，1 已停用
+    property int input: -1          // physical input: -1 unknown, 0 could not be blocked, 1 blocked
     property bool promptOpen: false
-    property bool guardMode: false  // true：密码由 input-guard 读取
+    property bool guardMode: false  // true: input-guard reads the password
     property int length: 0
-    property string typed: ""       // 仅在 input-guard 没有接管键盘时使用
+    property string typed: ""       // only used when input-guard does not hold the keyboard
     property bool verifying: false
     property bool wrong: false
     property bool caps: false
@@ -89,7 +89,7 @@ ShellRoot {
     IpcHandler {
         target: "curtain"
 
-        // 键盘已被 input-guard 接管时，这个请求只可能来自远端，忽略
+        // While input-guard holds the keyboard this can only come from the remote side, so ignore it
         function openUnlock(): bool {
             if (root.input === 1)
                 return false;
@@ -175,12 +175,12 @@ ShellRoot {
                 Keys.onPressed: event => root.key(event)
             }
 
-            // 同在 Overlay 层时，后出现的通知、音量条会盖住上面这层底色；
-            // niri 把弹出窗口画在同层所有普通表面之上，所以内容放在全屏弹出窗口里。
+            // Within the Overlay layer, later notifications and volume popups cover this window;
+            // niri draws popups above all normal surfaces of a layer, so the content lives in a fullscreen popup.
             PopupWindow {
                 anchor.window: win
                 visible: win.backingWindowVisible
-                // win 刚创建时宽高还是 0，用它会触发协议错误导致整个进程退出
+                // win is still 0x0 when created; using its size causes a protocol error that kills the process
                 implicitWidth: win.modelData.width
                 implicitHeight: win.modelData.height
                 color: root.ink

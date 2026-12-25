@@ -1,8 +1,8 @@
 import QtQuick
 import Quickshell
 
-// 预览，不会真的锁屏：qs -p ~/.config/quickshell/archkit-lock/demo.qml
-// 输入 fail 回车看输错效果，输入其他内容回车看解锁效果；空着按 Esc 退出
+// Preview, does not really lock: qs -p ~/.config/quickshell/archkit-lock/demo.qml
+// Type fail + Enter for the wrong-password effect, anything else + Enter for the unlock; Esc on an empty field quits
 ShellRoot {
     id: root
 

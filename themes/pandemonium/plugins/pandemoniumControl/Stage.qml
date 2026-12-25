@@ -4,7 +4,7 @@ import Quickshell.Wayland
 import qs.Common
 import qs.Services
 
-// 斜切面板共用的舞台：透明全屏窗口、入场和退场、点外面或按 Esc 关闭
+// Shared stage of the slanted panels: transparent fullscreen window, entrance and exit, closes on Esc or a click outside
 Item {
     id: stage
 
@@ -15,7 +15,7 @@ Item {
     property real t: 0
     property string screenName: ""
     readonly property bool open: shown && !closing
-    // 0 是到位，1 是完全在屏幕外
+    // 0 is in place, 1 is fully off screen
     readonly property real slide: closing ? 1 - t : Math.pow(1 - Math.min(1, t / 0.55), 4)
     readonly property real inner: closing ? 1 : t
 
@@ -39,7 +39,7 @@ Item {
         open ? hide() : show(screen);
     }
 
-    // 同一时间只开一块面板
+    // Only one panel is open at a time
     Connections {
         target: PluginService
         function onGlobalVarChanged(id, name) {

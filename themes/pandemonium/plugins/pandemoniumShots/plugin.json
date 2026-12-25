@@ -1,7 +1,7 @@
 {
     "id": "pandemoniumShots",
-    "name": "万魔殿 · 酒杯工作区",
-    "description": "把 niri 工作区画成一排小酒杯：当前满杯，有窗口半杯，空的是空杯",
+    "name": "Pandemonium · Workspace Glasses",
+    "description": "Draws niri workspaces as a row of small glasses: full for the current one, half full with windows, empty without",
     "version": "0.1.0",
     "author": "arch-kit",
     "type": "widget",

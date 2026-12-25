@@ -61,7 +61,7 @@ Item {
         function status(): string {
             return stage.open ? "open" : "closed";
         }
-        // 打开 DMS 原来的控制中心；section 可以是 network、bluetooth、audioOutput 等，也可以留空
+        // Open DMS's original control center; section can be network, bluetooth, audioOutput and so on, or empty
         function original(section: string): string {
             root.detail(section);
             return "OK";

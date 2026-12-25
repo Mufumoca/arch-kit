@@ -4,7 +4,7 @@ import qs.Services
 import qs.DCommon.Widgets
 import qs.Modules.Plugins
 
-// 状态栏按钮，顶替 DMS 的控制中心按钮
+// Bar button that replaces DMS's control center button
 PluginComponent {
     id: root
 
@@ -36,7 +36,7 @@ PluginComponent {
         AudioService.setNodeVolume(sink, Math.max(0, Math.min(AudioService.sinkMaxVolume, now + n * AudioService.wheelVolumeStep)) / 100);
     }
 
-    // 控制中心按钮被顶替后，DMS 找不到弹出位置，由这里提供
+    // With its own button replaced, DMS cannot find where to open the control center; provide the position here
     function openOriginal(section) {
         const loader = PopoutService.controlCenterLoader;
         const anchor = pillAnchor();

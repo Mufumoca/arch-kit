@@ -1,7 +1,7 @@
 {
     "id": "pandemoniumControl",
-    "name": "万魔殿 · 控制面板",
-    "description": "斜切的控制面板。左键打开，右键打开 DMS 原来的控制中心，滚轮调音量",
+    "name": "Pandemonium · Control Panel",
+    "description": "Slanted control panel. Left click opens it, right click opens DMS's own control center, scroll to change the volume",
     "version": "0.1.0",
     "author": "arch-kit",
     "type": "composite",

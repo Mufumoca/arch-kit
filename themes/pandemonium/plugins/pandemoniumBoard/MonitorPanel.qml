@@ -6,7 +6,7 @@ import qs.Services
 import qs.DCommon.Widgets
 import qs.Modules.ProcessList
 
-// 性能页：CPU、内存、显卡三条横栏，下面是网速、磁盘和最忙的进程
+// Performance page: CPU, memory and GPU rows, then network, disk and the busiest processes
 Item {
     id: panel
 
@@ -67,7 +67,7 @@ Item {
         service: DgopService
         modules: ["cpu", "memory", "network", "disk", "diskmounts", "processes", "process-gpu", "gpu", "system"]
     }
-    // 显卡要按编号订阅才有占用数据
+    // GPU usage is only reported after subscribing by id
     property var held: []
     function holdGpus() {
         const ids = (DgopService.availableGpus ?? []).map(g => g.pciId).filter(id => id && !held.includes(id));
@@ -114,7 +114,7 @@ Item {
         Text { id: word; anchors.centerIn: parent; text: tag.text; color: panel.ink; font.family: Theme.fontFamily; font.weight: Font.Black; font.italic: true; font.pixelSize: 13 }
     }
 
-    // 一条横栏：标签、大比分、走势（细线是第二项）、明细条、四项数据
+    // One row: label, big score, history (the thin line is the second metric), breakdown bar, four figures
     component Block: Item {
         id: block
         property string name: ""
@@ -173,7 +173,7 @@ Item {
                 PathPolyline { path: plot.main }
             }
         }
-        // 说明放在大比分下面，免得被走势线压住
+        // The caption sits under the score so the history line does not cross it
         Zh { visible: block.thin.length > 1; anchors.right: plot.left; anchors.rightMargin: 6; y: 26; text: "细线" + block.thinName; font.pixelSize: 10; color: panel.dim }
 
         Item { id: slot; y: 80; width: parent.width; height: 18 }
@@ -193,7 +193,7 @@ Item {
         }
     }
 
-    // 分段条
+    // Segmented bar
     component Bar: Item {
         id: bar
         property var parts: []
@@ -240,7 +240,7 @@ Item {
             ["开机", DgopService.shortUptime.replace(/^up\s*/, "")]
         ]
 
-        // 每个线程一根柱子
+        // One column per thread
         Repeater {
             model: DgopService.perCoreCpuUsage.length
             Rectangle {
@@ -314,7 +314,7 @@ Item {
         }
     }
 
-    // ── 网络和磁盘 ──
+    // ── Network and disk ──
     Row {
         y: 424
         x: panel.lean(434) + 26 + panel.late(3)
@@ -335,7 +335,7 @@ Item {
         Unit { visible: !!panel.rootDisk?.avail; text: "剩 " + (panel.rootDisk?.avail ?? "") }
     }
 
-    // ── 最忙的进程 ──
+    // ── Busiest processes ──
     Row {
         y: 456
         x: panel.lean(468) + 26 + panel.late(4)
@@ -379,7 +379,7 @@ Item {
             width: 508
             height: 26
 
-            // 数字颜色对应上面三条横栏；第一行底色浅，用深一档的
+            // Figures use the colours of the three rows above; the first row is light, so it gets a darker shade
             component Cell: Num {
                 property string kind: ""
                 property color tint: panel.paper
@@ -401,7 +401,7 @@ Item {
             HoverHandler {
                 id: over
             }
-            // 先点叉，再点一次「结束」才会真的结束
+            // Click the cross, then click again to confirm; only then is the process ended
             Item {
                 visible: row.endable && (over.hovered || row.asked)
                 anchors.right: parent.right
