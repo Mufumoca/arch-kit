@@ -12,7 +12,7 @@ A bar in hell, with P5R-style slanted colour blocks and hard offset shadows. The
 - **Workspace glasses**: full for the current workspace, half full if it has windows, empty if not. Click to switch, scroll to change glasses
 - **Scoreboard and performance page**: CPU versus RAM in the bar, with a column of liquid on each side that turns red at 85%. Left click opens the slanted performance page, right click opens DMS's own process list
 - **Launcher**: a wine list. Results on the left, a bottle label with icon, description and extra actions on the right. Search, ranking, files and plugins come from DMS itself. Left click on the bar button opens it, right click opens DMS's own launcher
-- **Fullscreen launcher**: the same search as a hand of cards on the game's table, with torn panels and brush strokes. The more often you open an app, the more roses its card lights up. This is the default; F11 switches between the two views, and the last one used is remembered
+- **Fullscreen launcher**: the same search as a hand of cards on the game's table, with torn panels and brush strokes. The more often you open an app, the more roses its card lights up. Windows the app already has open are listed on the left; click one to jump there. This is the default; F11 switches between the two views, and the last one used is remembered
 - **Dynamic island**: the collapsed state, notifications and volume/brightness popups are all slanted. Left click opens clock, weather and music, right click opens DMS's own panel
 - **Control panel**: slanted as a whole, with active items as white slashes. Left click opens it, right click opens DMS's own control center, and scrolling on the button changes the volume
 - **Colours**: your settings are left alone. With DMS's automatic colours on, window borders, terminal and so on follow the wallpaper; the glasses, scoreboard and slanted panels use their own fixed colours
@@ -49,8 +49,9 @@ Binds that already open DMS's launcher are redirected to the new one by `apply`.
 
 | Key | Action |
 |---|---|
-| Up / Down, Enter | select, open; in fullscreen also Left / Right and the wheel |
-| Tab | switch between the actions on the label |
+| Left / Right or the wheel, Enter | fullscreen: select, open |
+| Up / Down | fullscreen: pick an action from the menu on the right; small launcher: select |
+| Tab | pick an action in either view |
 | F1 – F9 | open one of the first nine results |
 | F11 | switch between the small and the fullscreen launcher |
 | Ctrl + Tab, Ctrl + 1 – 4 | switch category: all, apps, files, plugins |

@@ -170,26 +170,56 @@ Order {
             Song { anchors.horizontalCenter: parent.horizontalCenter; y: 50; text: "共 " + Math.round(table.counted) + " 款"; color: "#FFFFFF"; font.pixelSize: 30 }
         }
 
-        // ── How often it was opened ──
+        // ── Windows of this app that are already open ──
         Item {
-            id: tally
-            readonly property int poured: table.pouredOf(table.front)
-            visible: poured > 0
-            x: -30 - table.late(2) * 3
-            y: desk.height - 610
-            Torn { width: 340; height: 84; color: "#E81B181C"; edge: "#5A5258"; seed: 21 }
-            Zh { x: 62; y: 30; text: "点过"; color: "#CDBFC6" }
-            Song { x: 118; y: 12; width: 130; horizontalAlignment: Text.AlignHCenter; text: tally.poured; color: "#FFFFFF"; font.pixelSize: 40; font.family: "C059" }
-            Rectangle {
-                x: 272
-                y: -6
-                width: 96
-                height: 96
-                radius: 48
-                color: "#120B0E"
-                border { width: 3; color: "#FFFFFF" }
-                Rectangle { anchors.fill: parent; anchors.margins: 8; radius: width / 2; color: "#C8102E" }
-                DIcon { anchors.centerIn: parent; name: "wine_bar"; size: 50; color: "#120B0E" }
+            id: opened
+            // The rows stay until they have slid out
+            property var list: []
+            property real come: 0
+            readonly property var now: table.running
+            function follow() {
+                if (now.length)
+                    list = now;
+                come = now.length ? 1 : 0;
+            }
+            onNowChanged: follow()
+            Component.onCompleted: follow()
+            Behavior on come {
+                enabled: !Theme.reduceMotion
+                NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+            }
+            visible: come > 0
+            x: -46 - (1 - come) * 480 - table.late(2) * 3
+            y: desk.height - 672
+            Zh { x: 74; text: opened.list.length > 3 ? "已经开着 " + opened.list.length + " 个，最近的 3 个" : "已经开着"; font.pixelSize: 15 }
+            Repeater {
+                model: Math.min(3, opened.list.length)
+                Item {
+                    id: win
+                    required property int index
+                    readonly property var w: opened.list[index] ?? null
+                    property real out: over.containsMouse ? 1 : 0
+                    Behavior on out {
+                        enabled: !Theme.reduceMotion
+                        NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                    }
+                    width: 470
+                    height: 58
+                    x: 18 * out - (1 - table.swing) * (50 + index * 26)
+                    y: 32 + index * 66
+                    rotation: 3
+                    Torn { anchors.fill: parent; brush: true; color: table.mix("#F01B181C", table.red, win.out); seed: 50 + win.index }
+                    DIcon { x: 66; anchors.verticalCenter: parent.verticalCenter; name: "select_window"; size: 24; color: "#FFFFFF" }
+                    Zh { x: 104; y: 7; width: 316; elide: Text.ElideRight; text: win.w?.title ?? ""; font.pixelSize: 17; color: "#FFFFFF" }
+                    Zh { x: 104; y: 33; width: 316; elide: Text.ElideRight; text: win.w?.where ?? ""; font.pixelSize: 13; font.weight: Font.Medium; color: table.mix("#B8A4AE", "#FFD3E0", win.out) }
+                    MouseArea {
+                        id: over
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: table.windowRequested(win.w.id)
+                    }
+                }
             }
         }
 
@@ -279,7 +309,7 @@ Order {
             Zh {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 200
-                text: "← → 选酒　　Tab 换操作　　Ctrl + Tab 换酒单　　F1 – F9 直接开　　F11 回小窗"
+                text: "← → 选酒　　↑ ↓ 选操作　　Ctrl + Tab 换酒单　　F1 – F9 直接开　　F11 回小窗"
                 font.pixelSize: 13
                 font.weight: Font.Medium
                 color: "#A08C96"

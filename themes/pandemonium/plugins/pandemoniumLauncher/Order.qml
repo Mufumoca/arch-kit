@@ -14,6 +14,17 @@ Item {
     property bool sideways: false
     signal closeRequested
     signal viewRequested
+    signal windowRequested(int id)
+
+    // Open windows as { id, names, title, where, here }, the most recently used first and the one in use last
+    property var windows: []
+    readonly property var running: windowsOf(front)
+    function windowsOf(item) {
+        if (item?.type !== "app")
+            return [];
+        const id = String(item.id).toLowerCase();
+        return windows.filter(w => w.names.includes(id));
+    }
 
     readonly property color ink: "#120B0E"
     readonly property color paper: "#F6E8ED"
@@ -143,6 +154,9 @@ Item {
         if (!it)
             return [];
         const out = it.primaryAction ? [it.primaryAction] : [];
+        const other = running.find(w => !w.here);
+        if (other)
+            out.push({ name: running.length > 1 ? "切到最近的窗口" : "切到已开的窗口", icon: "select_window", run: () => windowRequested(other.id) });
         if (it.type === "plugin") {
             const more = PluginService.pluginInstances[it.pluginId]?.getContextMenuActions?.(it.data) ?? [];
             return out.concat((Array.isArray(more) ? more : []).map(a => ({ name: a.text || a.name || "", icon: a.icon, run: a.action })));
@@ -221,6 +235,10 @@ Item {
         ctl.executeAction(ctl.selectedItem, a);
     }
 
+    function turnAct(step) {
+        if (acts.length > 1)
+            act = (act + step + acts.length) % acts.length;
+    }
     function pressed(event, typed) {
         const c = ctl;
         const ctrl = event.modifiers & Qt.ControlModifier;
@@ -263,22 +281,19 @@ Item {
             else
                 go(!!ctrl);
             return;
+        // The results lie side by side in fullscreen, so Up and Down are free for the actions
         case Qt.Key_Down:
-            return c.selectNext();
+            return sideways ? turnAct(1) : c.selectNext();
         case Qt.Key_Up:
-            return c.selectPrevious();
+            return sideways ? turnAct(-1) : c.selectPrevious();
         case Qt.Key_PageDown:
             return c.selectPageDown(8);
         case Qt.Key_PageUp:
             return c.selectPageUp(8);
         case Qt.Key_Tab:
-            if (acts.length > 1)
-                act = (act + 1) % acts.length;
-            return;
+            return turnAct(1);
         case Qt.Key_Backtab:
-            if (acts.length > 1)
-                act = (act - 1 + acts.length) % acts.length;
-            return;
+            return turnAct(-1);
         case Qt.Key_Backspace:
             if (typed.length === 0) {
                 if (c.clearPluginFilter())
