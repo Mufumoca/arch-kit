@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""The slanted, animated candidate box of Pandemonium for fcitx5.
+
+  candidate-box install   build it for the installed fcitx5 and switch to it; run it again after a fcitx5 update
+  candidate-box remove    go back to fcitx5's own candidate box
+  candidate-box status    show which one is in use
+
+  --no-restart            do not restart a running fcitx5
+
+Needs no root. fcitx5 themes can only change pictures and colours, so this is an addon: a copy of fcitx5's own
+candidate box with another way of drawing. Font and layout still come from fcitx5's Classic User Interface settings.
+"""
+import argparse
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+HOME = Path.home()
+DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
+CACHE = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "arch-kit" / "fcitx5"
+SOURCE = "https://github.com/fcitx/fcitx5.git"
+NAME = "pandemoniumui"
+LIB = DATA / "arch-kit" / "fcitx5" / f"lib{NAME}.so"
+CONF = DATA / "fcitx5" / "addon" / f"{NAME}.conf"
+# Only needed to build. A missing one is unpacked into the cache instead of being installed
+BUILD_DEPS = {"extra-cmake-modules": "usr/share/ECM/cmake", "wayland-protocols": "usr/share/wayland-protocols", "nlohmann-json": "usr/share/cmake/nlohmann_json"}
+
+
+def die(text):
+    sys.exit(f"candidate-box: {text}")
+
+
+def run(*cmd, **kw):
+    r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, **kw)
+    if r.returncode:
+        die(f"{cmd[0]} failed, nothing was changed:\n{(r.stderr.strip() or r.stdout.strip())[-1500:]}")
+    return r.stdout
+
+
+def version():
+    if not shutil.which("fcitx5"):
+        die("fcitx5 is not installed")
+    m = re.search(r"\d+\.\d+\.\d+", run("fcitx5", "--version"))
+    return m[0] if m else die("could not read the fcitx5 version")
+
+
+def dependency(pkg):
+    """Root folder that holds a build dependency."""
+    if Path("/", BUILD_DEPS[pkg]).exists():
+        return Path("/")
+    dest = CACHE / "deps" / pkg
+    if (dest / BUILD_DEPS[pkg]).exists():
+        return dest
+    hint = f"install it yourself: sudo pacman -S --asdeps {pkg}"
+    if not shutil.which("pacman"):
+        die(f"{pkg} is missing")
+    urls = [u for u in run("pacman", "-Sp", "--print-format", "%l", pkg).split() if f"/{pkg}-" in u]
+    desc = run("bsdtar", "-xOf", "/var/lib/pacman/sync/extra.db", f"{pkg}-[0-9]*/desc").splitlines()
+    want = desc[desc.index("%SHA256SUM%") + 1]
+    if not urls or not urls[-1].startswith(("https://", "http://", "file://")):
+        die(f"no download found for {pkg}; {hint}")
+    print(f"Fetching {pkg} (only to build, not installed)")
+    shutil.rmtree(dest, ignore_errors=True)
+    dest.mkdir(parents=True)
+    archive = dest.with_suffix(".pkg")
+    run("curl", "-sSfL", "-m", "120", "-o", archive, urls[-1])
+    if hashlib.sha256(archive.read_bytes()).hexdigest() != want:
+        archive.unlink()
+        die(f"{pkg} does not match the package database; {hint}")
+    run("bsdtar", "-xf", archive, "-C", dest)
+    archive.unlink()
+    for pc in dest.glob("usr/share/pkgconfig/*.pc"):
+        pc.write_text(re.sub(r"(?m)^prefix=.*", f"prefix={dest}/usr", pc.read_text()))
+    return dest
+
+
+def source(ver):
+    src = CACHE / f"src-{ver}"
+    if not (src / "third_party/yoga/yoga").exists():
+        print(f"Fetching the fcitx5 {ver} source")
+        shutil.rmtree(src, ignore_errors=True)
+        src.parent.mkdir(parents=True, exist_ok=True)
+        run("git", "clone", "-q", "--depth", "1", "--branch", ver, SOURCE, src)
+        run("git", "-C", src, "submodule", "update", "-q", "--init", "--depth", "1")
+    ui = src / "src/ui"
+    run("git", "-C", src, "checkout", "-q", "--", "src/ui")
+    copy = ui / "pandemonium"
+    shutil.rmtree(copy, ignore_errors=True)
+    shutil.copytree(ui / "classic", copy, ignore=shutil.ignore_patterns("themes"))
+    for f in [*copy.glob("*.cpp"), *copy.glob("*.h")]:
+        s = f.read_text().replace("fcitx::classicui", "fcitx::pandemoniumui")
+        f.write_text(s.replace("FCITX_ADDON_FACTORY_V2(classicui,", f"FCITX_ADDON_FACTORY_V2({NAME},"))
+    r = subprocess.run(["patch", "-p1", "-s", "-d", ui, "-i", HERE / "candidate-box.patch"], capture_output=True, text=True)
+    if r.returncode:
+        die(f"the patch does not fit fcitx5 {ver}, nothing was changed:\n{r.stdout.strip()[-800:]}")
+    for f in ("slant.h", "slant.cpp"):
+        shutil.copyfile(HERE / f, copy / f)
+    with (ui / "CMakeLists.txt").open("a") as f:
+        f.write("add_subdirectory(pandemonium)\n")
+    return src
+
+
+def build(ver):
+    for tool in ("git", "cmake", "ninja", "g++", "patch", "curl", "bsdtar"):
+        if not shutil.which(tool):
+            die(f"{tool} is needed to build")
+    deps = {pkg: dependency(pkg) for pkg in BUILD_DEPS}
+    src, out = source(ver), CACHE / f"build-{ver}"
+    env = dict(os.environ, PKG_CONFIG_PATH=f"{deps['wayland-protocols']}/usr/share/pkgconfig")
+    print("Building")
+    run("cmake", "-S", src, "-B", out, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_INSTALL_PREFIX=/usr", "-DCMAKE_INSTALL_LIBDIR=lib",
+        "-DCMAKE_SKIP_RPATH=ON", f"-DECM_DIR={deps['extra-cmake-modules']}/usr/share/ECM/cmake", f"-Dnlohmann_json_DIR={deps['nlohmann-json']}/usr/share/cmake/nlohmann_json",
+        "-DENABLE_TEST=Off", "-DENABLE_TESTING_ADDONS=Off", "-DUSE_SYSTEM_PLASMA_WAYLAND_PROTOCOLS=Off", "-DENABLE_XDGAUTOSTART=Off", env=env)
+    run("nice", "ninja", "-C", out, f"-j{max(1, (os.cpu_count() or 2) // 2)}", NAME, env=env)
+    lib = out / "bin" / LIB.name
+    missing = [line for line in subprocess.run(["ldd", "-r", lib], capture_output=True, text=True).stdout.splitlines() if "not found" in line or "undefined" in line]
+    if missing:
+        die("the result does not fit the installed fcitx5, nothing was changed:\n" + "\n".join(missing[:5]))
+    return lib
+
+
+def restart(args):
+    if args.no_restart:
+        return
+    r = subprocess.run(["busctl", "--user", "--auto-start=no", "call", "org.fcitx.Fcitx5", "/controller", "org.fcitx.Fcitx.Controller1", "Restart"], capture_output=True)
+    print("fcitx5 restarted" if r.returncode == 0 else "fcitx5 is not running; this takes effect the next time it starts")
+
+
+def cmd_install(args):
+    ver = version()
+    lib = build(ver)
+    LIB.parent.mkdir(parents=True, exist_ok=True)
+    CONF.parent.mkdir(parents=True, exist_ok=True)
+    part = LIB.with_suffix(".part")  # a running fcitx5 keeps using the old file until it restarts
+    shutil.copyfile(lib, part)
+    run("strip", part)
+    part.replace(LIB)
+    CONF.write_text(f"""[Addon]
+Name=Pandemonium Candidate Box
+Name[zh_CN]=万魔殿候选框
+Type=SharedLibrary
+Library={LIB.with_suffix("")}
+Category=UI
+Version={ver}
+OnDemand=True
+Configurable=True
+UIPriority=10
+
+[Addon/Dependencies]
+0=core:{ver}
+
+[Addon/OptionalDependencies]
+0=xcb
+1=wayland
+2=notificationitem
+3=dbus
+4=waylandim
+""")
+    print(f"Candidate box installed for fcitx5 {ver}")
+    restart(args)
+
+
+def cmd_remove(args):
+    CONF.unlink(missing_ok=True)
+    LIB.unlink(missing_ok=True)
+    for folder in (LIB.parent, LIB.parent.parent, CONF.parent):
+        if folder.is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
+    shutil.rmtree(CACHE, ignore_errors=True)
+    print("fcitx5's own candidate box is in use again")
+    restart(args)
+
+
+def cmd_status(_args):
+    m = re.search(r"(?m)^Version=(.*)", CONF.read_text()) if CONF.exists() and LIB.exists() else None
+    if not m:
+        print("Not installed")
+    elif m[1] == version():
+        print(f"Installed for fcitx5 {m[1]}")
+    else:
+        print(f"Built for fcitx5 {m[1]}, but {version()} is installed: fcitx5 uses its own candidate box until you run install again")
+
+
+p = argparse.ArgumentParser(prog="candidate-box", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+p.add_argument("command", choices=("install", "remove", "status"))
+p.add_argument("--no-restart", action="store_true", help=argparse.SUPPRESS)
+args = p.parse_args()
+{"install": cmd_install, "remove": cmd_remove, "status": cmd_status}[args.command](args)
