@@ -21,8 +21,8 @@ Item {
 
     readonly property alias search: ctl
 
-    // Fullscreen card table or the small wine list; F11 switches and the choice is remembered
-    property bool full: PluginService.loadPluginData("pandemoniumLauncher", "fullscreen", false) === true
+    // Fullscreen card table (the default) or the small wine list; F11 switches and the choice is remembered
+    property bool full: PluginService.loadPluginData("pandemoniumLauncher", "fullscreen", true) === true
     property bool fresh: true
     function setFull(on) {
         if (on === full)
