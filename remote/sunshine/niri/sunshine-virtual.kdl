@@ -1,0 +1,14 @@
+// Sunshine 远控专用虚拟显示器（由内核参数 drm.edid_firmware + video=@VIRTUAL@:e 提供）
+// 平时默认关闭，保持日常单屏无感；Moonlight 连入时由 niri-display.py 自动开启并匹配客户端分辨率。
+output "@VIRTUAL@" {
+    off
+}
+
+// 开机自动登录后立即锁屏；之后在后台保证至少有一块屏亮着，Sunshine 随时可连
+spawn-at-startup "bash" "@HOME@/.config/sunshine/scripts/boot-lock.sh"
+
+// 本机键鼠没能停用时的后备：在本机按 Ctrl+Alt+U 打开遮挡画面上的 root 密码框
+// 正常情况下这组键由 input-guard.py 直接读取，不经过 niri
+binds {
+    Ctrl+Alt+U allow-when-locked=true { spawn "/usr/bin/python3" "@HOME@/.config/sunshine/scripts/niri-display.py" "focus-curtain"; }
+}
