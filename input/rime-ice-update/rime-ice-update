@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Keep the Chinese dictionaries of rime-ice up to date without root.
+
+  rime-ice-update run        fetch the newest dictionaries, test them, put them in place
+  rime-ice-update install    do that every week with a systemd user timer
+  rime-ice-update remove     stop the timer and go back to the packaged dictionaries
+  rime-ice-update status     show what is in use
+
+Only cn_dicts/ and rime_ice.dict.yaml in the Rime user folder are written.
+Your own settings (*.custom.yaml) and learned words are never touched.
+"""
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+SOURCE = os.environ.get("RIME_ICE_URL", "https://github.com/iDvel/rime-ice.git")
+HOME = Path.home()
+DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+CACHE = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "arch-kit" / "rime-ice"
+STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "arch-kit" / "rime-ice.json"
+USER = DATA / "fcitx5" / "rime"
+SHARED = Path("/usr/share/rime-data")
+UNITS = CONFIG / "systemd" / "user"
+NAME = "rime-ice-update"
+
+
+def die(text):
+    sys.exit(f"{NAME}: {text}")
+
+
+def run(*cmd, **kw):
+    return subprocess.run([str(c) for c in cmd], capture_output=True, text=True, **kw)
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def state():
+    return json.loads(STATE.read_text()) if STATE.exists() else {"commit": "", "files": {}}
+
+
+def fetch():
+    """Shallow clone with only the dictionaries checked out; returns the commit."""
+    if not (CACHE / ".git").exists():
+        shutil.rmtree(CACHE, ignore_errors=True)
+        CACHE.parent.mkdir(parents=True, exist_ok=True)
+        r = run("git", "clone", "-q", "--depth", "1", "--filter=blob:none", "--sparse", SOURCE, CACHE)
+        if r.returncode == 0:
+            r = run("git", "-C", CACHE, "sparse-checkout", "set", "--no-cone", "/cn_dicts/*", "/rime_ice.dict.yaml")
+    else:
+        r = run("git", "-C", CACHE, "fetch", "-q", "--depth", "1", "origin", "HEAD")
+        if r.returncode == 0:
+            r = run("git", "-C", CACHE, "reset", "-q", "--hard", "FETCH_HEAD")
+    if r.returncode:
+        die(f"could not fetch the dictionaries, nothing was changed:\n{r.stderr.strip()}")
+    return run("git", "-C", CACHE, "rev-parse", "HEAD").stdout.strip()
+
+
+def wanted():
+    files = [CACHE / "rime_ice.dict.yaml", *sorted((CACHE / "cn_dicts").glob("*.dict.yaml"))]
+    if len(files) < 3 or any(not f.exists() or f.stat().st_size < 200 for f in files):
+        die("the download looks incomplete, nothing was changed")
+    return {str(f.relative_to(CACHE)): f for f in files}
+
+
+def try_build(files):
+    """Compile in a scratch folder first, so that a broken dictionary never reaches the real one."""
+    with tempfile.TemporaryDirectory(prefix="rime-ice-") as tmp:
+        tmp = Path(tmp)
+        (tmp / "build").mkdir()
+        # Only the schema that uses these dictionaries
+        (tmp / "default.custom.yaml").write_text("patch:\n  schema_list:\n    - schema: rime_ice\n")
+        for name, src in files.items():
+            (tmp / name).parent.mkdir(exist_ok=True)
+            shutil.copyfile(src, tmp / name)
+        r = run("rime_deployer", "--build", tmp, SHARED, tmp / "build", timeout=600)
+        if r.returncode or not (tmp / "build" / "rime_ice.schema.yaml").exists():
+            die(f"the new dictionaries do not compile, nothing was changed:\n{(r.stderr or r.stdout).strip()[-600:]}")
+
+
+def deploy():
+    """Ask a running fcitx5 to reload Rime; otherwise it does so by itself the next time it starts."""
+    r = run("busctl", "--user", "call", "org.fcitx.Fcitx5", "/controller", "org.fcitx.Fcitx.Controller1", "SetConfig", "sv", "fcitx://config/addon/rime/deploy", "s", "", timeout=120)
+    return r.returncode == 0
+
+
+def cmd_run(_args):
+    if not USER.is_dir():
+        die(f"{USER} not found; is fcitx5-rime set up?")
+    if not (SHARED / "rime_ice.schema.yaml").exists():
+        die("rime-ice is not installed (package rime-ice-git)")
+    old = state()
+    for name in ["rime_ice.dict.yaml", *(f"cn_dicts/{f.name}" for f in (USER / "cn_dicts").glob("*.dict.yaml"))]:
+        if (USER / name).exists() and old["files"].get(name) != digest(USER / name):
+            die(f"{USER / name} is your own file; not overwriting it")
+    commit = fetch()
+    files = wanted()
+    new = {name: digest(src) for name, src in files.items()}
+    if new == old["files"]:
+        print(f"Already up to date ({commit[:7]})")
+        return
+    try_build(files)
+    (USER / "cn_dicts").mkdir(exist_ok=True)
+    for name, src in files.items():
+        part = USER / (name + ".part")
+        shutil.copyfile(src, part)
+        part.replace(USER / name)
+    for name in old["files"]:
+        if name not in new:
+            (USER / name).unlink(missing_ok=True)
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    STATE.write_text(json.dumps({"commit": commit, "files": new}, indent=2) + "\n")
+    print(f"Dictionaries updated to {commit[:7]}" + ("" if deploy() else "; fcitx5 is not running, they load the next time it starts"))
+
+
+def cmd_install(args):
+    cmd_run(args)
+    UNITS.mkdir(parents=True, exist_ok=True)
+    script = Path(__file__).resolve()
+    (UNITS / f"{NAME}.service").write_text(f"[Unit]\nDescription=Update the rime-ice dictionaries\n\n[Service]\nType=oneshot\nNice=19\nIOSchedulingClass=idle\nExecStart=\"{script}\" run\n")
+    (UNITS / f"{NAME}.timer").write_text("[Unit]\nDescription=Update the rime-ice dictionaries every week\n\n[Timer]\nOnCalendar=weekly\nPersistent=true\nRandomizedDelaySec=1h\n\n[Install]\nWantedBy=timers.target\n")
+    run("systemctl", "--user", "daemon-reload")
+    r = run("systemctl", "--user", "enable", "--now", f"{NAME}.timer")
+    if r.returncode:
+        die(f"the timer could not be started:\n{r.stderr.strip()}")
+    print("Weekly update is on")
+
+
+def cmd_remove(_args):
+    run("systemctl", "--user", "disable", "--now", f"{NAME}.timer")
+    for unit in ("service", "timer"):
+        (UNITS / f"{NAME}.{unit}").unlink(missing_ok=True)
+    run("systemctl", "--user", "daemon-reload")
+    for name, want in state()["files"].items():
+        if (USER / name).exists() and digest(USER / name) == want:
+            (USER / name).unlink()
+    if (USER / "cn_dicts").is_dir() and not any((USER / "cn_dicts").iterdir()):
+        (USER / "cn_dicts").rmdir()
+    STATE.unlink(missing_ok=True)
+    shutil.rmtree(CACHE, ignore_errors=True)
+    deploy()
+    print("Weekly update is off, the packaged dictionaries are in use again")
+
+
+def cmd_status(_args):
+    commit = state()["commit"]
+    print("Dictionaries:", f"rime-ice {commit[:7]}" if commit else "as packaged")
+    timer = run("systemctl", "--user", "list-timers", f"{NAME}.timer", "--no-legend").stdout.strip()
+    print("Timer:", timer or "off")
+
+
+p = argparse.ArgumentParser(prog=NAME, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+p.add_argument("command", choices=("run", "install", "remove", "status"))
+args = p.parse_args()
+{"run": cmd_run, "install": cmd_install, "remove": cmd_remove, "status": cmd_status}[args.command](args)
