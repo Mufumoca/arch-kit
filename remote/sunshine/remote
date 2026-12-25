@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""安装 / 卸载 Sunshine 远程桌面（niri，行为参照 Windows 远程桌面）。
+"""Install or remove the Sunshine remote desktop (niri, modelled on Windows Remote Desktop).
 
-  remote apply      备份后安装，重复执行等于更新
-  remote restore    只撤销自己改过的项，配对记录和其余设置保持不动
-  remote status     查看当前状态，以及还差哪些需要 root 的步骤
+  remote apply      back up, then install; run it again to update
+  remote restore    undo only what it changed; pairings and other settings stay
+  remote status     show the current state and which root steps are still missing
 
-  --virtual NAME    虚拟显示器占用的接口，默认自动识别，认不出时用 HDMI-A-1
-  --physical NAME   平时用的显示器，默认自动识别
+  --virtual NAME    connector for the virtual display; detected by default, else HDMI-A-1
+  --physical NAME   the monitor you normally use; detected by default
 """
 import argparse
 import json
@@ -23,7 +23,7 @@ HOME = Path.home()
 SUNSHINE = HOME / ".config/sunshine"
 CONF = SUNSHINE / "sunshine.conf"
 OUTPUTS = SUNSHINE / "outputs.json"
-SESSION = SUNSHINE / "niri-display-state.json"  # 远程连着的时候才有
+SESSION = SUNSHINE / "niri-display-state.json"  # only exists while a client is connected
 NIRI = HOME / ".config/niri"
 NIRI_CONFIG = NIRI / "config.kdl"
 NIRI_DEST = NIRI / "sunshine-virtual.kdl"
@@ -37,11 +37,11 @@ INCLUDE_RE = re.compile(r'^\s*include\b.*"sunshine-virtual\.kdl"')
 EDID = "edid/sunshine-virtual.bin"
 UDEV_RULE = Path("/etc/udev/rules.d/61-sunshine-input-guard.rules")
 FILES = sorted(p.relative_to(HERE) for d in ("scripts", "curtain", "edid") for p in (HERE / d).iterdir() if p.is_file())
-REQUIRED = ("capture", "output_name")  # 必须是这个值；其余几项只在你没设过时才写
+REQUIRED = ("capture", "output_name")  # always set to our value; the rest is only written if you have not set it
 
 
 def die(msg):
-    sys.exit(f"错误：{msg}")
+    sys.exit(f"Error: {msg}")
 
 
 def render(path, virtual=""):
@@ -49,8 +49,8 @@ def render(path, virtual=""):
 
 
 def write(path, data, mode=0o644):
-    """内容没变就不碰：画面文件一改，正在运行的 Quickshell 会立刻重新加载。"""
-    path = path.resolve()  # 可能是指向 dotfiles 仓库的软链接，写到真实文件上
+    """Leave unchanged files alone: a running Quickshell reloads as soon as its files are touched."""
+    path = path.resolve()  # may be a symlink into a dotfiles repo: write to the real file
     data = data.encode() if isinstance(data, str) else data
     if path.exists() and path.read_bytes() == data:
         return
@@ -83,9 +83,9 @@ def pick_outputs(args):
     active = [n for n, o in outputs.items() if n != virtual and o.get("logical")]
     physical = args.physical or (active[0] if active else saved.get("physical")) or "DP-1"
     if virtual == physical:
-        die(f"虚拟显示器和平时用的显示器不能是同一个接口（{virtual}）")
+        die(f"The virtual display and your monitor cannot share a connector ({virtual})")
     if virtual in outputs and virtual != ours:
-        die(f"{virtual} 上接着真的显示器。换一个空接口：--virtual 接口名")
+        die(f"A real monitor is connected to {virtual}. Pick an unused connector with --virtual NAME")
     return virtual, physical
 
 
@@ -94,14 +94,14 @@ def conf_line(key):
 
 
 def prep_commands(text):
-    """你自己的 global_prep_cmd，不含这里加的那条。"""
+    """The user's own global_prep_cmd entries, without the one added here."""
     m = conf_line("global_prep_cmd").search(text)
     if not m or not m[1]:
         return []
     try:
         return [c for c in json.loads(m[1]) if "niri-display.py" not in c.get("do", "")]
     except (ValueError, AttributeError):
-        die(f"看不懂 {CONF} 里的 global_prep_cmd，未做改动")
+        die(f"Cannot parse global_prep_cmd in {CONF}; nothing was changed")
 
 
 def set_key(text, key, value, comment=""):
@@ -117,13 +117,13 @@ def drop_key(text, key):
 
 
 def template(virtual):
-    """sunshine.conf 模板：{键: (注释, 值)}"""
+    """The sunshine.conf template as {key: (comment, value)}"""
     found = re.findall(r"((?:^#.*\n)*)^(\w+) = (.*)$", render(HERE / "sunshine.conf", virtual), re.M)
     return {key: (comment, value) for comment, key, value in found}
 
 
 def write_niri_config(text):
-    """先在同目录写临时文件做校验，通过才替换，坏配置不会落盘。"""
+    """Validate a temporary file in the same folder first, so a broken config never replaces the real one."""
     probe = NIRI_CONFIG.resolve().with_name(".config.archkit-check.kdl")
     probe.write_text(text)
     try:
@@ -131,7 +131,7 @@ def write_niri_config(text):
     finally:
         probe.unlink()
     if r.returncode != 0:
-        die(f"niri 配置校验失败，未改动 config.kdl：\n{r.stderr.strip()}")
+        die(f"niri rejected the config; config.kdl was not changed:\n{r.stderr.strip()}")
     write(NIRI_CONFIG, text)
 
 
@@ -142,7 +142,7 @@ def backup():
         n += 1
         dest = STATE / "backups" / f"{stamp}-remote-{n}"
     dest.mkdir(parents=True)
-    # 只备份会改动的文件，密钥和配对记录不复制
+    # Only files that get changed; keys and pairings are not copied
     for f in [CONF, OUTPUTS, NIRI_CONFIG, NIRI_DEST, DROPIN, *(SUNSHINE / f for f in FILES)]:
         if f.exists():
             to = dest / f.relative_to(HOME / ".config")
@@ -152,37 +152,37 @@ def backup():
 
 
 def root_steps(virtual):
-    """还没做的 root 步骤：[(说明, 命令)]"""
+    """Root steps still to do: [(description, command)]"""
     scripts, steps = SUNSHINE / "scripts", []
     if f"drm.edid_firmware={virtual}:{EDID}" not in Path("/proc/cmdline").read_text():
-        steps.append(("虚拟显示器（会改 GRUB 和 initramfs，之后要重启）", f"sudo {scripts}/enable-virtual-display.sh {virtual}"))
+        steps.append(("Virtual display (changes GRUB and the initramfs, needs a reboot)", f"sudo {scripts}/enable-virtual-display.sh {virtual}"))
     if not UDEV_RULE.exists():
-        steps.append(("远程时停用本机键鼠", f"sudo {scripts}/enable-input-lock.sh"))
+        steps.append(("Block the local keyboard and mouse during remote use", f"sudo {scripts}/enable-input-lock.sh"))
     return steps
 
 
 def print_steps(virtual):
     steps = root_steps(virtual)
     for i, (what, cmd) in enumerate(steps, 1):
-        print(f"  {i}. {what}：\n     {cmd}")
-    print(f"  可选，开机后不用先登录就能连：\n     sudo {SUNSHINE}/scripts/enable-boot-autologin.sh")
+        print(f"  {i}. {what}:\n     {cmd}")
+    print(f"  Optional, connect after boot without logging in first:\n     sudo {SUNSHINE}/scripts/enable-boot-autologin.sh")
     return steps
 
 
 def cmd_apply(args):
     if re.search(r'[\s"\\]', str(HOME)):
-        die("家目录路径里有空格或引号，Sunshine 的命令没法写")
+        die("The home folder path contains spaces or quotes, which Sunshine's commands cannot handle")
     for exe in ("niri", "sunshine", "qs"):
         if not shutil.which(exe):
-            die(f"找不到 {exe}，请先安装")
+            die(f"{exe} not found, please install it first")
     if not NIRI_CONFIG.exists():
-        die(f"找不到 {NIRI_CONFIG}")
+        die(f"{NIRI_CONFIG} not found")
     virtual, physical = pick_outputs(args)
     text = CONF.read_text() if CONF.exists() else ""
     prep = prep_commands(text)
 
-    print(f"虚拟显示器：{virtual}，平时用的显示器：{physical}")
-    print(f"备份：{backup()}")
+    print(f"Virtual display: {virtual}, your monitor: {physical}")
+    print(f"Backup: {backup()}")
 
     ours = template(virtual)
     state = json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {"conf": {}}
@@ -213,21 +213,21 @@ def cmd_apply(args):
         config += ("" if config.endswith("\n") else "\n") + INCLUDE + "\n"
     write_niri_config(config)
 
-    print("\n已安装。需要 root 的步骤要你自己运行：")
+    print("\nInstalled. Run the root steps yourself:")
     print_steps(virtual)
     if SESSION.exists():
-        print("\n现在正有远程连接，新设置在断开重连后生效。")
+        print("\nA client is connected right now; the new settings apply after it reconnects.")
     else:
-        print("\n最后重启 Sunshine（没启用过的话会一并启用）：\n  systemctl --user enable sunshine; systemctl --user restart sunshine")
+        print("\nFinally, enable and restart Sunshine:\n  systemctl --user enable sunshine; systemctl --user restart sunshine")
 
 
 def cmd_restore(_args):
     if not STATE_FILE.exists():
-        die("没有安装记录，无需还原")
+        die("Nothing was installed, so there is nothing to restore")
     if SESSION.exists():
-        die("现在正有远程连接，断开后再还原，否则断开时没法锁屏")
+        die("A client is connected right now. Disconnect it first, or the screen could not be locked on disconnect")
     virtual = saved_outputs().get("virtual", "HDMI-A-1")
-    print(f"备份：{backup()}")
+    print(f"Backup: {backup()}")
 
     if CONF.exists():
         text, state = CONF.read_text(), json.loads(STATE_FILE.read_text())
@@ -236,7 +236,7 @@ def cmd_restore(_args):
         for key, old in state["conf"].items():
             current = conf_line(key).search(text)
             if not current or current[1] != ours[key][1]:
-                continue  # 安装之后你自己改过，保留
+                continue  # changed by the user since, keep it
             text = set_key(text, key, old) if old is not None else drop_key(text, key)
         if prep:
             text = set_key(text, "global_prep_cmd", json.dumps(prep, ensure_ascii=False, separators=(",", ":")))
@@ -246,7 +246,7 @@ def cmd_restore(_args):
 
     config = NIRI_CONFIG.read_text()
     write_niri_config("".join(line for line in config.splitlines(keepends=True) if not INCLUDE_RE.match(line)))
-    # boot-lock 常驻后台，脚本删掉之前先停下
+    # boot-lock keeps running in the background; stop it before deleting its script
     subprocess.run(["pkill", "-f", f"^/usr/bin/python3 {SUNSHINE}/scripts/niri-display.py boot"], capture_output=True)
     for f in [NIRI_DEST, DROPIN, OUTPUTS, *(SUNSHINE / f for f in FILES)]:
         f.unlink(missing_ok=True)
@@ -257,25 +257,25 @@ def cmd_restore(_args):
     subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True)
     STATE_FILE.unlink()
 
-    print("已还原，重启 Sunshine 后生效。备份保留在", STATE / "backups")
-    print("用 root 做过的改动要单独撤销，做过哪个就运行哪个：")
+    print("Restored; takes effect once Sunshine restarts. Backups are kept in", STATE / "backups")
+    print("Changes made as root are undone separately. Run the ones you used:")
     for name in ("disable-virtual-display", "disable-input-lock", "disable-boot-autologin"):
         print(f"  sudo {HERE}/scripts/{name}.sh")
 
 
 def cmd_status(_args):
     if not STATE_FILE.exists():
-        print("远程桌面：没有用 arch-kit 安装过")
+        print("Remote desktop: not installed by arch-kit")
         return
     saved = saved_outputs()
     virtual = saved.get("virtual", "HDMI-A-1")
     changed = [str(f) for f in FILES if not (SUNSHINE / f).exists() or (SUNSHINE / f).read_bytes() != (HERE / f).read_bytes()]
-    print("远程桌面：已安装", f"（虚拟显示器 {virtual}，平时用的显示器 {saved.get('physical', 'DP-1')}）")
-    print("正在被远程使用：", "是" if SESSION.exists() else "否")
-    print("和仓库不一致的文件：", "、".join(changed) or "无")
-    print("需要 root 的步骤：")
+    print("Remote desktop: installed", f"(virtual display {virtual}, your monitor {saved.get('physical', 'DP-1')})")
+    print("In remote use:", "yes" if SESSION.exists() else "no")
+    print("Files that differ from the repo:", ", ".join(changed) or "none")
+    print("Root steps:")
     if not print_steps(virtual):
-        print("  必做的都完成了")
+        print("  All required ones are done")
 
 
 def main():

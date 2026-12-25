@@ -1,19 +1,19 @@
 # arch-kit
 
-我的 Arch Linux 桌面工具箱，每一类东西放在各自的文件夹里。
+My Arch Linux desktop toolbox. Each kind of thing lives in its own folder.
 
-## 主题
+## Themes
 
-| 主题 | 适用环境 | 说明 |
+| Theme | For | Description |
 |---|---|---|
-| [万魔殿 Pandemonium](themes/pandemonium/) | niri + DankMaterialShell | 地狱酒吧风的壁纸、锁屏、灵动岛、控制面板和性能页 |
+| [Pandemonium](themes/pandemonium/) | niri + DankMaterialShell | Wallpaper, lock screen, dynamic island, control panel and performance page in the style of a bar in hell |
 
-## 远程
+## Remote
 
-| 工具 | 适用环境 | 说明 |
+| Tool | For | Description |
 |---|---|---|
-| [Sunshine 远程桌面](remote/sunshine/) | niri + Sunshine | 用 Moonlight 远程使用桌面，连接、锁屏和断开的行为参照 Windows 远程桌面 |
+| [Sunshine remote desktop](remote/sunshine/) | niri + Sunshine | Use the desktop remotely through Moonlight; connecting, locking and disconnecting are modelled on Windows Remote Desktop |
 
-## 许可证
+## License
 
-代码以 [MIT 许可证](LICENSE)发布。各主题用到的第三方素材不在授权范围内，来源和使用条款见主题自己的说明。
+The code is released under the [MIT License](LICENSE). Third-party assets used by the themes are not covered; see each theme's own README for their sources and terms.

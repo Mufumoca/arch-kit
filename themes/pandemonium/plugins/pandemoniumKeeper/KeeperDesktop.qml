@@ -15,7 +15,7 @@ DesktopPluginComponent {
 
     readonly property var vars: PluginService.globalVars["pandemoniumKeeper"] ?? ({})
     readonly property string mood: vars.mood ?? "sober"
-    // 被窗口盖住时停掉动画，不白费显卡
+    // Stop animating while covered by windows, to spare the GPU
     readonly property bool covered: {
         const ws = NiriService.allWorkspaces.find(w => w.is_active && w.output === (screen?.name ?? ""));
         return !!ws && NiriService.windows.some(w => w.workspace_id === ws.id);
@@ -25,18 +25,18 @@ DesktopPluginComponent {
     onScreenChanged: placeTimer.restart()
     onInstanceIdChanged: placeTimer.restart()
 
-    // DMS 载入设置期间写入的内容不会存盘，等它载入完再摆
+    // DMS does not save anything written while it loads its settings, so place the card afterwards
     Timer {
         id: placeTimer
         interval: 1500
         onTriggered: root.place()
     }
 
-    // 第一次出现时放在右下角；之后用户拖到哪就在哪
+    // Bottom right the first time; after that, wherever the user drags it
     function place() {
         if (!instanceId || !screen)
             return;
-        // DMS 加载时会先存一个居中的位置，所以要自己记哪块屏幕摆过
+        // DMS stores a centred position while loading, so keep our own record of the screens already done
         const key = SettingsData.getScreenDisplayName(screen);
         const placed = SettingsData.getDesktopWidgetInstance(instanceId)?.config?.cornerPlaced ?? [];
         if (placed.includes(key))

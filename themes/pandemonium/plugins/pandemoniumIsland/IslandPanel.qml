@@ -4,7 +4,7 @@ import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
 
-// 点开灵动岛后的面板：左边时钟、天气和这一周，右边音乐
+// Panel opened from the island: clock, weather and this week on the left, music on the right
 Item {
     id: panel
 
@@ -87,7 +87,7 @@ Item {
     Slab { x: 12; y: 12; width: 720; height: panel.bodyH; k: panel.k; color: panel.red }
     Slab { width: 720; height: panel.bodyH; k: panel.k; color: panel.ink }
 
-    // ── 时间 ──
+    // ── Time ──
     Num {
         x: panel.lean(0) + 22 - panel.late(0)
         y: -16
@@ -144,7 +144,7 @@ Item {
 
     Rectangle { x: 424; y: 22; width: 2; height: 192; rotation: 8; color: "#3A2A32"; antialiasing: true }
 
-    // ── 音乐 ──
+    // ── Music ──
     Item {
         x: 462 + panel.late(1)
         y: panel.hasTrack ? 30 : 66

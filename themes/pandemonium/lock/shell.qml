@@ -4,7 +4,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pam
 
-// 万魔殿锁屏，由 lock.sh 启动。一次性进程：启动即上锁，解锁动画播完退出
+// Pandemonium lock screen, started by lock.sh. One-shot process: locks on start, exits after the unlock animation
 ShellRoot {
     id: root
 
@@ -37,7 +37,7 @@ ShellRoot {
         if (released)
             return;
         released = true;
-        // 先撤掉 secure，否则马上再锁时 lock.sh --wait 会误以为已经锁好
+        // Drop secure first, or lock.sh --wait would take an immediate relock for already locked
         Quickshell.execDetached(["sh", "-c", 'rm -f "$1.secure"; touch "$1.released"', "sh", run]);
         lock.locked = false;
         wipeAnim.start();
@@ -58,7 +58,7 @@ ShellRoot {
         }
     }
 
-    // 锁屏出意外时，从 TTY 解锁用，和 DMS 自带的 lock unlock 同等权限
+    // For unlocking from a TTY when something goes wrong; same privileges as DMS's own lock unlock
     IpcHandler {
         target: "lock"
         function unlock(): void {
@@ -75,7 +75,7 @@ ShellRoot {
 
         onSecureChanged: if (secure) root.mark("secure")
         onLockedChanged: {
-            // 合成器拒绝上锁，例如已有别的锁屏
+            // The compositor refused the lock, e.g. another locker is active
             if (!locked && !root.released) {
                 root.mark("refused");
                 refusedQuit.start();
@@ -111,19 +111,19 @@ ShellRoot {
         interval: 200
         onTriggered: Qt.quit()
     }
-    // 一直没锁上就退出，由 lock.sh 重试
+    // Exit if the lock never engages; lock.sh retries
     Timer {
         running: !lock.secure && !root.released
         interval: 6000
         onTriggered: Qt.exit(1)
     }
-    // 屏幕关着时动画不走，到点直接退出
+    // Animations stall while the screen is off, so exit on a timer
     Timer {
         running: root.released
         interval: 2000
         onTriggered: Qt.quit()
     }
-    // 转场动画没播完也要解锁
+    // Unlock even if the transition has not finished
     Timer {
         running: root.phase === "open" && !root.released
         interval: 2500

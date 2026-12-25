@@ -4,7 +4,7 @@ import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
 
-// 盖在 DMS 灵动岛收起状态上的外观。展开、长驻活动和竖向状态栏仍显示原来的
+// Skin over the collapsed DMS island. Expanded state, persistent activities and vertical bars keep the original look
 Item {
     id: skin
 
@@ -14,7 +14,7 @@ Item {
     readonly property var level: face.systemModel
     readonly property var note: face.notificationModel
     readonly property real thick: ctl.compactThickness
-    // 展开的面板收回来之前，先让它自己缩完
+    // Let the expanded panel finish shrinking before covering it again
     readonly property bool settled: !ctl.expanded && face.currentVisualHeight <= thick + 10
     readonly property string kind: {
         if (!settled || host.embedded || ctl.isVertical || ctl.dotMode || ctl.freeMode || ctl.notch)
@@ -38,7 +38,7 @@ Item {
     readonly property color back: !loud ? ink : note.critical ? red : paper
     readonly property color fore: loud && !note.critical ? ink : paper
 
-    // 撤下前先置位，让原来的灵动岛恢复显示
+    // Set this before removal so the original island shows again
     property bool retired: false
 
     signal openRequested
@@ -160,7 +160,7 @@ Item {
         }
     }
 
-    // hoverEnabled 会挡住 DMS 的悬停展开；滚轮不处理，留给原来的灵动岛
+    // hoverEnabled would block DMS's expand-on-hover; wheel events are left to the original island
     MouseArea {
         anchors.fill: parent
         hoverEnabled: true

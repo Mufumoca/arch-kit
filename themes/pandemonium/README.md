@@ -1,103 +1,103 @@
-# 万魔殿 Pandemonium
+# Pandemonium
 
-给 niri + DankMaterialShell（DMS）用的二次元桌面主题，一键应用，一键还原。
+An anime-style desktop theme for niri + DankMaterialShell (DMS). One command to apply, one to restore.
 
-这是《酒鬼女神的酒诡》（PUKEY GODDESS SHOT TRICK）的同人作品，与官方无关。
+This is a fan work of *Drunken Goddess Reflux* (Japanese title: *PUKEY GODDESS SHOT TRICK*) and is not affiliated with the publisher.
 
-一间地狱酒吧，加上 P5R 式的斜切色块和错位硬投影。
+A bar in hell, with P5R-style slanted colour blocks and hard offset shadows. The text shown on the desktop is in Chinese.
 
-- **梵·醺儿**：桌面右下角的表情卡片，状态栏也有头像。系统越忙她越醉，凌晨会睡着，14 天没更新会生气；点她会说话
-- **锁屏**：密码是一排酒杯，输错会打翻，解锁时斜条切开画面
-- **壁纸**：游戏官方主视觉，3840×2160
-- **酒杯工作区**：当前满杯，有窗口半杯，空的是空杯；点击切换，滚轮换杯
-- **记分板和性能页**：状态栏上 CPU 对 RAM，两侧是液柱，到 85% 变红。左键打开斜切性能页，右键打开 DMS 原来的进程列表
-- **灵动岛**：收起状态、通知和音量亮度提示都是斜切的。左键打开时钟、天气和音乐，右键打开 DMS 原来的面板
-- **控制面板**：整块斜切，开着的项目是白色斜条。左键打开，右键打开 DMS 原来的控制中心，在按钮上滚轮调音量
-- **配色**：不改你的设置。开着 DMS 自动取色时，窗口边框、终端等颜色跟着壁纸走；酒杯、记分板和斜切面板用自己的固定颜色
+- **Femme Soule**: a mood card in the bottom right corner of the desktop, plus an avatar in the bar. The busier the system, the drunker she gets; she falls asleep late at night and sulks after 14 days without updates. Click her and she talks
+- **Lock screen**: the password is a row of glasses. A wrong one knocks them over, and unlocking slices the screen open
+- **Wallpaper**: the game's official key visual, 3840×2160
+- **Workspace glasses**: full for the current workspace, half full if it has windows, empty if not. Click to switch, scroll to change glasses
+- **Scoreboard and performance page**: CPU versus RAM in the bar, with a column of liquid on each side that turns red at 85%. Left click opens the slanted performance page, right click opens DMS's own process list
+- **Dynamic island**: the collapsed state, notifications and volume/brightness popups are all slanted. Left click opens clock, weather and music, right click opens DMS's own panel
+- **Control panel**: slanted as a whole, with active items as white slashes. Left click opens it, right click opens DMS's own control center, and scrolling on the button changes the volume
+- **Colours**: your settings are left alone. With DMS's automatic colours on, window borders, terminal and so on follow the wallpaper; the glasses, scoreboard and slanted panels use their own fixed colours
 
-## 使用
+## Usage
 
-在这个文件夹里运行：
-
-```sh
-./theme apply      # 备份后应用，重复执行等于更新
-./theme restore    # 还原
-./theme status     # 查看状态
-```
-
-需要 DMS 2.2 以上、niri、Quickshell、Python 3、matugen 和 ImageMagick。第一次 `apply` 会从发行商官网下载约 11 MB 图片，之后用缓存。字体用到 C059（`gsfonts`）和思源黑体，没有时会换成系统默认字体。
-
-想看她的各种表情：
+Run in this folder:
 
 ```sh
-dms ipc call pandemonium mood drunk   # sober tipsy drunk sleep sulk，auto 恢复自动
+./theme apply      # back up, then apply; run it again to update
+./theme restore    # restore
+./theme status     # show the current state
 ```
 
-用快捷键打开面板，可以在 niri 里绑定这些命令：
+Requires DMS 2.2 or later, niri, Quickshell, Python 3, matugen and ImageMagick. The first `apply` downloads about 11 MB of images from the publisher's website; after that they come from the cache. The fonts are C059 (`gsfonts`) and Source Han Sans, with the system default as a fallback.
+
+To see her different moods:
 
 ```sh
-dms ipc call pandemonium-panel toggle     # 控制面板
-dms ipc call pandemonium-monitor toggle   # 性能页
-dms ipc call pandemonium-island toggle    # 灵动岛
+dms ipc call pandemonium mood drunk   # sober tipsy drunk sleep sulk; auto goes back to automatic
 ```
 
-预览锁屏，不会真的上锁：
+To open the panels with shortcuts, bind these commands in niri:
+
+```sh
+dms ipc call pandemonium-panel toggle     # control panel
+dms ipc call pandemonium-monitor toggle   # performance page
+dms ipc call pandemonium-island toggle    # dynamic island
+```
+
+To preview the lock screen without really locking:
 
 ```sh
 qs -p ~/.config/quickshell/archkit-lock/demo.qml
 ```
 
-锁屏万一出问题，可以切到 TTY 登录后解锁：
+If the lock screen ever misbehaves, log in on a TTY and unlock with:
 
 ```sh
 qs ipc -p ~/.config/quickshell/archkit-lock --any-display call lock unlock
 ```
 
-## 会改动什么
+## What it changes
 
-| 位置 | 改动 |
+| Location | Change |
 |---|---|
-| `~/.config/dms/settings.json` | 锁屏命令、桌面组件；状态栏里的工作区、CPU / 内存、控制中心按钮换成插件，并加上她的头像 |
-| `~/.config/dms/plugins/` | 新增 `pandemoniumShots`、`pandemoniumBoard`、`pandemoniumKeeper`、`pandemoniumControl`、`pandemoniumIsland`，文件夹名后面带一段内容摘要 |
-| `~/.config/dms/archkit/` | 新增壁纸 |
-| `~/.local/state/dms/session.json` | 壁纸路径、表情卡片的位置 |
-| `~/.config/quickshell/archkit-lock/` | 新增锁屏 |
-| `~/.cache/arch-kit/` | 下载的官方图和裁好的图，`restore` 不删，可以手动删 |
-| `~/.config/niri/config.kdl` | 末尾加一行带 `// arch-kit` 标记的 include |
-| `~/.config/niri/archkit/` | 不改窗口外观；如果有「锁屏并挂起」的快捷键，会加一条等锁好再挂起的覆盖版 |
+| `~/.config/dms/settings.json` | Lock command and desktop widgets; the workspace, CPU / memory and control center widgets in the bar are replaced by plugins, and her avatar is added |
+| `~/.config/dms/plugins/` | Adds `pandemoniumShots`, `pandemoniumBoard`, `pandemoniumKeeper`, `pandemoniumControl` and `pandemoniumIsland`, each folder name followed by a content hash |
+| `~/.config/dms/archkit/` | Adds the wallpaper |
+| `~/.local/state/dms/session.json` | Wallpaper path and the position of the mood card |
+| `~/.config/quickshell/archkit-lock/` | Adds the lock screen |
+| `~/.cache/arch-kit/` | Downloaded official images and the crops made from them; `restore` keeps them, delete them by hand if you like |
+| `~/.config/niri/config.kdl` | Adds one include line marked `// arch-kit` at the end |
+| `~/.config/niri/archkit/` | Window looks are left alone; if you have a "lock and suspend" bind, an override is added that suspends only once locked |
 
-换壁纸后，DMS 会照常重新生成各应用的颜色文件，并运行你自己的 matugen 模板。
+After a wallpaper change DMS regenerates the colour files of your apps as usual and runs your own matugen templates.
 
-`restore` 只撤销上面这些，应用之后你改过的其他设置会保留。每次操作前的备份在 `~/.local/state/arch-kit/backups/`。
+`restore` only undoes the changes above; other settings you changed after applying are kept. A backup from before each run is in `~/.local/state/arch-kit/backups/`.
 
-## 目录
+## Layout
 
 ```
-theme                         安装脚本
-art/                          自备的图片放这里，不进仓库
-plugins/pandemoniumShots/     酒杯工作区
-plugins/pandemoniumBoard/     记分板和性能页
-plugins/pandemoniumKeeper/    表情卡片和头像
-plugins/pandemoniumControl/   控制面板，以及几块斜切面板共用的组件
-plugins/pandemoniumIsland/    灵动岛
-lock/                         锁屏
+theme                         installer
+art/                          your own images go here, not part of the repo
+plugins/pandemoniumShots/     workspace glasses
+plugins/pandemoniumBoard/     scoreboard and performance page
+plugins/pandemoniumKeeper/    mood card and avatar
+plugins/pandemoniumControl/   control panel, and parts shared by the slanted panels
+plugins/pandemoniumIsland/    dynamic island
+lock/                         lock screen
 ```
 
-## 换成自己的图
+## Using your own images
 
-把图片放进这里的 `art/`（没有就新建），再执行一次 `apply`。只放想换的就行，文件名和格式要一致：
+Put images into `art/` here (create it if needed) and run `apply` again. Only add the ones you want to replace; names and formats must match:
 
-- `wallpaper.jpg`：壁纸，锁屏也用它
-- `femme-sober.png`、`femme-tipsy.png`、`femme-drunk.png`、`femme-sleep.png`、`femme-sulk.png`：五种表情，宽高比约 1.1:1
+- `wallpaper.jpg`: the wallpaper, also used by the lock screen
+- `femme-sober.png`, `femme-tipsy.png`, `femme-drunk.png`, `femme-sleep.png`, `femme-sulk.png`: the five moods, aspect ratio about 1.1:1
 
-这个文件夹已经写进 `.gitignore`，不会被提交。
+The folder is in `.gitignore` and will not be committed.
 
-## 素材来源
+## Asset sources
 
-壁纸和表情图 ©Alliance Arts Inc.，角色设计 odyk，来自官方的[二创与直播指南](https://alliance-arts.co.jp/en/news-detail/2794/)页面。
+Wallpaper and mood images ©Alliance Arts Inc., character design by odyk, from the official [Fan Content & Streaming Guidelines](https://alliance-arts.co.jp/en/news-detail/2794/) page.
 
-官方禁止再次分发这些素材，所以仓库里没有图片，由脚本下载到你自己的电脑上。请只在个人桌面上使用，不要把下载的图打包转发。
+The publisher forbids redistributing these assets, so the repo contains no images; the script downloads them to your own computer. Please use them on your personal desktop only and do not repackage or share the downloaded images.
 
-仓库的 MIT 许可证只管代码，不包括这些官方图片。
+The repo's MIT license covers the code only, not these official images.
 
-酒杯、记分板、斜条等界面图形由代码绘制，版式参考了《女神异闻录 5 皇家版》。
+The glasses, scoreboard, slashes and other interface graphics are drawn in code, with a layout inspired by *Persona 5 Royal*.

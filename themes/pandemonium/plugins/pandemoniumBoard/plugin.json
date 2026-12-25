@@ -1,7 +1,7 @@
 {
     "id": "pandemoniumBoard",
-    "name": "万魔殿 · 记分板",
-    "description": "CPU / 内存对战记分板。左键打开斜切性能页，右键打开 DMS 原来的进程列表",
+    "name": "Pandemonium · Scoreboard",
+    "description": "CPU versus memory scoreboard. Left click opens the slanted performance page, right click opens DMS's own process list",
     "version": "0.2.0",
     "author": "arch-kit",
     "type": "composite",

@@ -2,11 +2,11 @@
 set -euo pipefail
 
 if [[ $EUID -ne 0 ]]; then
-  echo "请使用 sudo 运行此脚本：sudo $0"
+  echo "Run this script with sudo: sudo $0"
   exit 1
 fi
 
-echo "[1/3] 清理 /etc/mkinitcpio.conf 和 /etc/default/grub ..."
+echo "[1/3] Cleaning up /etc/mkinitcpio.conf and /etc/default/grub ..."
 python3 - << 'PY'
 import re
 from pathlib import Path
@@ -35,9 +35,9 @@ p.write_text(re.sub(r'^GRUB_CMDLINE_LINUX_DEFAULT="([^"]*)"', drop_args, text, c
 PY
 rm -f /usr/lib/firmware/edid/sunshine-virtual.bin
 
-echo "[2/3] 重新生成 initramfs ..."
+echo "[2/3] Rebuilding the initramfs ..."
 mkinitcpio -P
 
-echo "[3/3] 重新生成 GRUB 配置 ..."
+echo "[3/3] Regenerating the GRUB config ..."
 grub-mkconfig -o /boot/grub/grub.cfg
-echo "✅ 已移除虚拟显示器，重启后生效。"
+echo "✅ Virtual display removed; takes effect after a reboot."

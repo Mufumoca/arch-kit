@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 用法：sudo enable-virtual-display.sh [输出名]，默认 HDMI-A-1。要选一个没有插线的接口。
+# Usage: sudo enable-virtual-display.sh [OUTPUT], default HDMI-A-1. Pick a connector with nothing plugged in.
 set -euo pipefail
 
 OUTPUT="${1:-HDMI-A-1}"
@@ -7,28 +7,28 @@ EDID_SRC="$(dirname "$(readlink -f "$0")")/../edid/sunshine-virtual.bin"
 EDID_DST="/usr/lib/firmware/edid/sunshine-virtual.bin"
 
 if [[ $EUID -ne 0 ]]; then
-  echo "请使用 sudo 运行此脚本：sudo $0"
+  echo "Run this script with sudo: sudo $0"
   exit 1
 fi
 if [[ ! "$OUTPUT" =~ ^[A-Za-z]+(-[A-Z])?-[0-9]+$ ]]; then
-  echo "输出名不对：$OUTPUT（应该像 HDMI-A-1）"
+  echo "Bad output name: $OUTPUT (should look like HDMI-A-1)"
   exit 1
 fi
 for f in "$EDID_SRC" /etc/mkinitcpio.conf /etc/default/grub; do
   if [[ ! -f "$f" ]]; then
-    echo "找不到 $f，未做改动。此脚本只支持 mkinitcpio + GRUB。"
+    echo "$f not found; nothing was changed. This script only supports mkinitcpio + GRUB."
     exit 1
   fi
 done
 if ! grep -q '^GRUB_CMDLINE_LINUX_DEFAULT="' /etc/default/grub; then
-  echo "/etc/default/grub 里没有 GRUB_CMDLINE_LINUX_DEFAULT=\"…\"，未做改动。"
+  echo "/etc/default/grub has no GRUB_CMDLINE_LINUX_DEFAULT=\"...\" line; nothing was changed."
   exit 1
 fi
 
-echo "[1/4] 安装虚拟显示器 EDID ..."
+echo "[1/4] Installing the virtual display's EDID ..."
 install -Dm644 "$EDID_SRC" "$EDID_DST"
 
-echo "[2/4] 更新 /etc/mkinitcpio.conf 和 /etc/default/grub（原文件备份为 .bak-sunshine）..."
+echo "[2/4] Updating /etc/mkinitcpio.conf and /etc/default/grub (originals kept as .bak-sunshine) ..."
 cp -an /etc/mkinitcpio.conf /etc/mkinitcpio.conf.bak-sunshine
 cp -an /etc/default/grub /etc/default/grub.bak-sunshine
 OUTPUT="$OUTPUT" python3 - << 'PY'
@@ -67,10 +67,10 @@ def add_args(m):
 p.write_text(re.sub(r'^GRUB_CMDLINE_LINUX_DEFAULT="([^"]*)"', add_args, text, count=1, flags=re.M), encoding="utf-8")
 PY
 
-echo "[3/4] 重新生成 initramfs ..."
+echo "[3/4] Rebuilding the initramfs ..."
 mkinitcpio -P
 
-echo "[4/4] 重新生成 GRUB 配置 ..."
+echo "[4/4] Regenerating the GRUB config ..."
 grub-mkconfig -o /boot/grub/grub.cfg
 
-echo "✅ 虚拟显示器 $OUTPUT 已配置，重启后生效。平时它是关着的，远程连入时才打开。"
+echo "✅ Virtual display $OUTPUT is set up and works after a reboot. It stays off until a client connects."
