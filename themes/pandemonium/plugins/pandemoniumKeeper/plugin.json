@@ -1,0 +1,17 @@
+{
+    "id": "pandemoniumKeeper",
+    "name": "万魔殿 · 梵·醺儿",
+    "description": "看板娘：系统越忙她越醉，深夜会睡着，太久没更新会生气。状态栏头像 + 桌面卡片",
+    "version": "0.3.0",
+    "author": "arch-kit",
+    "type": "composite",
+    "capabilities": ["daemon", "dankbar-widget", "desktop-widget"],
+    "components": {
+        "daemon": "./KeeperDaemon.qml",
+        "widget": "./KeeperBar.qml",
+        "desktop": "./KeeperDesktop.qml"
+    },
+    "icon": "sports_bar",
+    "requires_dms": ">=2.2.0",
+    "permissions": ["settings_read"]
+}

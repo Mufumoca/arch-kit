@@ -1,0 +1,16 @@
+{
+    "id": "pandemoniumBoard",
+    "name": "万魔殿 · 记分板",
+    "description": "CPU / 内存对战记分板。左键打开斜切性能页，右键打开 DMS 原来的进程列表",
+    "version": "0.2.0",
+    "author": "arch-kit",
+    "type": "composite",
+    "capabilities": ["daemon", "dankbar-widget", "monitoring"],
+    "components": {
+        "daemon": "./BoardDaemon.qml",
+        "widget": "./BoardWidget.qml"
+    },
+    "icon": "scoreboard",
+    "requires_dms": ">=2.2.0",
+    "permissions": ["settings_read"]
+}

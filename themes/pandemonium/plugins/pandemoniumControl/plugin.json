@@ -1,0 +1,16 @@
+{
+    "id": "pandemoniumControl",
+    "name": "万魔殿 · 控制面板",
+    "description": "斜切的控制面板。左键打开，右键打开 DMS 原来的控制中心，滚轮调音量",
+    "version": "0.1.0",
+    "author": "arch-kit",
+    "type": "composite",
+    "capabilities": ["daemon", "dankbar-widget"],
+    "components": {
+        "daemon": "./ControlDaemon.qml",
+        "widget": "./ControlButton.qml"
+    },
+    "icon": "tune",
+    "requires_dms": ">=2.2.0",
+    "permissions": ["settings_read"]
+}

@@ -1,0 +1,13 @@
+{
+    "id": "pandemoniumShots",
+    "name": "万魔殿 · 酒杯工作区",
+    "description": "把 niri 工作区画成一排小酒杯：当前满杯，有窗口半杯，空的是空杯",
+    "version": "0.1.0",
+    "author": "arch-kit",
+    "type": "widget",
+    "capabilities": ["dankbar-widget", "workspaces"],
+    "component": "./ShotsWidget.qml",
+    "icon": "local_bar",
+    "requires_dms": ">=2.2.0",
+    "permissions": ["settings_read"]
+}

@@ -1,0 +1,13 @@
+{
+    "id": "pandemoniumIsland",
+    "name": "万魔殿 · 灵动岛",
+    "description": "给 DMS 灵动岛的收起状态换上斜切外观，点开是时钟、天气和音乐；右键打开原来的面板",
+    "version": "0.1.0",
+    "author": "arch-kit",
+    "type": "daemon",
+    "capabilities": ["daemon"],
+    "component": "./IslandDaemon.qml",
+    "icon": "schedule",
+    "requires_dms": ">=2.2.0",
+    "permissions": ["settings_read"]
+}
