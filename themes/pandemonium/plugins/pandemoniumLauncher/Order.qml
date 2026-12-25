@@ -99,7 +99,8 @@ Item {
         if (fresh) {
             const seen = {};
             keys = list.map(e => {
-                const id = e.isHeader ? "#" + (e.sectionId ?? e.section?.title) : String(e.item?.id ?? e.item?.name);
+                // Some of DMS's own entries come with an empty id, and Springs takes an empty key for a free seat
+                const id = e.isHeader ? "#" + (e.sectionId ?? e.section?.title) : "=" + (e.item?.id || e.item?.name || "");
                 seen[id] = (seen[id] ?? 0) + 1;
                 return seen[id] > 1 ? id + "#" + seen[id] : id;
             });
