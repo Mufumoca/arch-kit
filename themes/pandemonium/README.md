@@ -6,6 +6,27 @@ This is a fan work of *Drunken Goddess Reflux* (Japanese title: *PUKEY GODDESS S
 
 A bar in hell, with P5R-style slanted colour blocks and hard offset shadows. The text shown on the desktop is in Chinese.
 
+![Desktop with the dock and the mood card](screenshots/desktop.jpg)
+
+![Typing in the fullscreen launcher](screenshots/launcher.webp)
+
+![Lock screen, one glass per character](screenshots/lock-screen.jpg)
+
+| | |
+|---|---|
+| ![Small launcher](screenshots/launcher-small.jpg) | ![Dynamic island](screenshots/island.jpg) |
+| Small launcher | Dynamic island |
+| ![Performance page](screenshots/performance.jpg) | ![Control panel](screenshots/control-panel.jpg) |
+| Performance page | Control panel |
+
+![Dock](screenshots/dock.webp)
+
+![Candidate box for fcitx5](screenshots/candidate-box.webp)
+
+<sub>Screenshots of a fan work, for demonstration only. The character art and wallpaper in them are ©Alliance Arts Inc., character design by odyk, and are not covered by this repo's license; see [Asset sources](#asset-sources).</sub>
+
+## What is in it
+
 - **Femme Soule**: a mood card in the bottom right corner of the desktop, plus an avatar in the bar. The busier the system, the drunker she gets; she falls asleep late at night and sulks after 14 days without updates. Click her and she talks
 - **Lock screen**: the password is a row of glasses. A wrong one knocks them over, and unlocking slices the screen open
 - **Wallpaper**: the game's official key visual, 3840×2160
@@ -16,6 +37,7 @@ A bar in hell, with P5R-style slanted colour blocks and hard offset shadows. The
 - **Dock**: takes the place of DMS's dock if you use one at the bottom of the screen. A white slab slides to the app in use, icons push their neighbours aside under the pointer, and every open window is a dash. It hides until the pointer touches the edge. Pins, folders, menus, icon size, grouping and hiding follow the DMS dock settings; switch DMS's own dock on again there and this one steps back
 - **Dynamic island**: the collapsed state, notifications and volume/brightness popups are all slanted. Left click opens clock, weather and music, right click opens DMS's own panel
 - **Control panel**: slanted as a whole, with active items as white slashes. Left click opens it, right click opens DMS's own control center, and scrolling on the button changes the volume
+- **Candidate box** (optional, [installed separately](#candidate-box-for-fcitx5)): the same slanted look and typing animation for the fcitx5 input method
 - **Colours**: your settings are left alone. With DMS's automatic colours on, window borders, terminal and so on follow the wallpaper; the glasses, scoreboard and slanted panels use their own fixed colours
 
 ## Usage
@@ -71,6 +93,22 @@ If the lock screen ever misbehaves, log in on a TTY and unlock with:
 qs ipc -p ~/.config/quickshell/archkit-lock --any-display call lock unlock
 ```
 
+## Candidate box for fcitx5
+
+`apply` does not touch your input method. To get the candidate box as well:
+
+```sh
+fcitx5/candidate-box install   # build it, switch to it and restart fcitx5
+fcitx5/candidate-box remove    # back to fcitx5's own candidate box
+fcitx5/candidate-box status    # show which one is in use
+```
+
+Letters spring into the bar one by one, candidates slide to their new places, and a white slab moves to the selected one. fcitx5 themes can only change pictures and colours, so this is an addon: a copy of fcitx5's own candidate box with another way of drawing. Font size and direction still come from fcitx5's Classic User Interface settings; dictionaries and keys are not affected. It uses the theme's fixed colours.
+
+It is built for exactly one fcitx5 version. After a fcitx5 update, fcitx5 goes back to its own candidate box until you run `install` again. Building needs git, cmake, ninja and a C++ compiler and takes about a minute the first time; missing build-only packages are unpacked into `~/.cache/arch-kit/fcitx5/` instead of being installed (Arch only).
+
+Tested on Wayland and X11 with fcitx5 5.1.25 and Rime. Choosing with the mouse has not been tested.
+
 ## What it changes
 
 | Location | Change |
@@ -83,6 +121,8 @@ qs ipc -p ~/.config/quickshell/archkit-lock --any-display call lock unlock
 | `~/.cache/arch-kit/` | Downloaded official images and the crops made from them; `restore` keeps them, delete them by hand if you like |
 | `~/.config/niri/config.kdl` | Adds one include line marked `// arch-kit` at the end |
 | `~/.config/niri/archkit/` | Window looks are left alone; if you have a "lock and suspend" bind, an override is added that suspends only once locked; binds that open the DMS launcher get an override that opens the new one |
+
+The candidate box is separate from `apply` and `restore`. It adds `~/.local/share/arch-kit/fcitx5/`, `~/.local/share/fcitx5/addon/pandemoniumui.conf` and `~/.cache/arch-kit/fcitx5/`; `candidate-box remove` deletes them again.
 
 After a wallpaper change DMS regenerates the colour files of your apps as usual and runs your own matugen templates.
 
@@ -101,6 +141,8 @@ plugins/pandemoniumIsland/    dynamic island
 plugins/pandemoniumLauncher/  launcher
 plugins/pandemoniumDock/      dock
 lock/                         lock screen
+fcitx5/                       candidate box for fcitx5
+screenshots/                  pictures for this page
 ```
 
 ## Using your own images
@@ -116,8 +158,10 @@ The folder is in `.gitignore` and will not be committed.
 
 Wallpaper and mood images ©Alliance Arts Inc., character design by odyk, from the official [Fan Content & Streaming Guidelines](https://alliance-arts.co.jp/en/news-detail/2794/) page.
 
-The publisher forbids redistributing these assets, so the repo contains no images; the script downloads them to your own computer. Please use them on your personal desktop only and do not repackage or share the downloaded images.
+The publisher forbids redistributing these assets, so the repo does not contain the image files; the script downloads them to your own computer. Please use them on your personal desktop only and do not repackage or share the downloaded images.
 
-The repo's MIT license covers the code only, not these official images.
+The pictures in `screenshots/` show the finished desktop and therefore some of this art. They are there to demonstrate this non-commercial fan work; the rights to the art stay with Alliance Arts Inc. Please do not cut the art out of them or reuse it. If you are a rights holder and want a picture changed or removed, please open an issue.
+
+The repo's MIT license covers the code only, not these official images or the screenshots that show them. The candidate box in `fcitx5/` is derived from fcitx5 and is under the [LGPL 2.1 or later](fcitx5/LICENSE).
 
 The glasses, scoreboard, slashes, cards and other interface graphics are drawn in code, with a layout inspired by *Persona 5 Royal* and the game itself.
