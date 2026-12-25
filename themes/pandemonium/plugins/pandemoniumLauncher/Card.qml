@@ -8,7 +8,8 @@ Item {
 
     required property var host
     property var item: null
-    property bool lit: false
+    // 0 at rest, 1 when raised
+    property real glow: 0
     property int hot: -1
     property string face: ""
 
@@ -51,7 +52,7 @@ Item {
         return d;
     }
 
-    Torn { anchors.fill: parent; color: card.lit ? "#A80F35" : "#5E1024"; seed: 3 }
+    Torn { anchors.fill: parent; color: card.host.mix("#5E1024", "#A80F35", card.glow); seed: 3 }
     Rectangle { anchors.fill: parent; anchors.margins: 8; color: "#0D070B" }
     Shape {
         anchors.fill: parent
@@ -60,7 +61,7 @@ Item {
             strokeWidth: -1
             fillGradient: RadialGradient {
                 centerX: 100; centerY: 142; focalX: 100; focalY: 142; centerRadius: 92
-                GradientStop { position: 0; color: card.lit ? "#C0FC2A9A" : "#70A01870" }
+                GradientStop { position: 0; color: card.host.mix("#70A01870", "#C0FC2A9A", card.glow) }
                 GradientStop { position: 1; color: "#000D070B" }
             }
             PathSvg { path: "M10 50H190V234H10Z" }
@@ -115,7 +116,7 @@ Item {
         font.pixelSize: 17
         lineHeight: 0.86
     }
-    Rectangle { anchors.fill: parent; color: "#120B0E"; opacity: card.lit ? 0 : 0.3 }
+    Rectangle { anchors.fill: parent; color: "#120B0E"; opacity: 0.3 * (1 - card.glow) }
 
     // F1 to F9, drawn like the strengths above the game's bottles
     Text {

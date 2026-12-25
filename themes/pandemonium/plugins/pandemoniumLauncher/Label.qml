@@ -8,7 +8,7 @@ Item {
     id: tag
 
     required property var host
-    readonly property var it: host.chosen
+    readonly property var it: host.front
     readonly property bool dry: host.dry
     readonly property string picture: host.pictureOf(it)
     readonly property int poured: host.pouredOf(it)
@@ -84,22 +84,14 @@ Item {
             fallbackText: (tag.it?.name ?? "?").charAt(0).toUpperCase()
             fallbackBackgroundColor: "#F6E8ED"
             fallbackTextColor: "#FC015A"
-            rotation: -3
+            rotation: -3 - (1 - tag.host.swing) * 9
+            scale: 0.8 + 0.2 * tag.host.swing
         }
     }
-    // The icon pops when the selection changes
-    Connections {
-        target: tag
-        function onItChanged() {
-            if (!Theme.reduceMotion && tag.it)
-                pop.restart();
-        }
-    }
-    NumberAnimation { id: pop; target: big; property: "scale"; from: 0.78; to: 1; duration: 240; easing.type: Easing.OutBack; easing.overshoot: 2.4 }
-
     Zh {
         id: title
-        x: 20
+        x: 20 + (1 - tag.host.swing) * 22
+        opacity: 0.4 + 0.6 * tag.host.swing
         y: 210
         width: parent.width - 40
         text: tag.dry ? "换一杯吧" : tag.it?.name ?? ""
@@ -112,7 +104,8 @@ Item {
     }
     Zh {
         id: about
-        x: 20
+        x: 20 + (1 - tag.host.swing) * 34
+        opacity: 0.4 + 0.6 * tag.host.swing
         anchors.top: title.bottom
         anchors.topMargin: 2
         width: parent.width - 40

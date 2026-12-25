@@ -9,47 +9,35 @@ Order {
     sideways: true
 
     readonly property color mint: "#00E88A"
-    readonly property color tone: ctl.searchMode === "files" || ctl.searchMode === "plugins" ? mint : red
+    property color tone: ctl.searchMode === "files" || ctl.searchMode === "plugins" ? mint : red
+    Behavior on tone {
+        enabled: !Theme.reduceMotion
+        ColorAnimation { duration: 200 }
+    }
     readonly property real u: Math.min(width / 1920, height / 1080)
     readonly property bool idle: total === 0 && ctl.searchQuery === ""
 
     // Positions of the results in the flat model, headings left out
     readonly property var cards: {
         const out = [];
-        for (let i = 0; i < ctl.flatModel.length; i++)
-            if (!ctl.flatModel[i].isHeader)
+        for (let i = 0; i < rows.length; i++)
+            if (!rows[i].isHeader)
                 out.push(i);
         return out;
     }
-    readonly property int chosenAt: cards.indexOf(ctl.selectedFlatIndex)
+    readonly property int chosenAt: cards.indexOf(spot)
 
-    // The hand only shifts when the raised card gets near its end; new results are laid out without sliding
-    property real raised: -1
+    // The hand only shifts when the raised card gets near its end
     property real mid: 0
-    property real goal: 0
-    property bool dealing: false
-    function place(jump) {
+    onLaid: (fresh, still) => {
         const n = cards.length, at = Math.max(0, chosenAt);
-        goal = n <= 9 ? (n - 1) / 2 : Math.max(4, Math.min(n - 5, Math.max(at - 3, Math.min(at + 3, goal))));
-        shift.stop();
-        if (jump || Theme.reduceMotion) {
-            raised = chosenAt;
-            mid = goal;
-        } else {
-            shift.start();
-        }
+        mid = n <= 9 ? (n - 1) / 2 : Math.max(4, Math.min(n - 5, Math.max(at - 3, Math.min(at + 3, mid))));
+        const near = [];
+        for (let i = Math.max(0, Math.ceil(mid - 20)); i < n && i <= mid + 20; i++)
+            near.push({ key: keys[cards[i]], entry: rows[cards[i]], flat: cards[i], place: i - mid, lit: i === chosenAt, hot: i < 9 ? i : -1 });
+        hand.lay(near, at - mid, fresh, still);
     }
-    onCardsChanged: {
-        dealing = true;
-        place(true);
-        Qt.callLater(() => table.dealing = false);
-    }
-    onChosenAtChanged: place(dealing)
-    ParallelAnimation {
-        id: shift
-        NumberAnimation { target: table; property: "raised"; to: table.chosenAt; duration: 150; easing.type: Easing.OutCubic }
-        NumberAnimation { target: table; property: "mid"; to: table.goal; duration: 150; easing.type: Easing.OutCubic }
-    }
+    onStruck: hand.kick()
 
     component Zh: Text {
         color: table.paper
@@ -132,6 +120,21 @@ Order {
             y: 44
             Zh { x: 26; text: "酒单"; font.pixelSize: 15 }
             Torn { y: 26; width: 540; height: 50; brush: true; color: "#E01B181C"; seed: 5 }
+            Torn {
+                visible: at >= 0
+                readonly property int at: ["all", "apps", "files", "plugins"].indexOf(table.ctl.searchMode)
+                x: 16 + at * 124
+                y: 30
+                width: 136
+                height: 42
+                brush: true
+                color: table.tone
+                seed: 9
+                Behavior on x {
+                    enabled: !Theme.reduceMotion && table.t === 1
+                    NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                }
+            }
             Row {
                 x: 22
                 y: 26
@@ -143,7 +146,6 @@ Order {
                         readonly property bool on: table.ctl.searchMode === modelData[0]
                         width: 124
                         height: 50
-                        Torn { visible: tab.on; x: -6; y: 4; width: 136; height: 42; brush: true; color: table.tone; seed: 9 }
                         Song { anchors.centerIn: parent; text: tab.modelData[1]; color: tab.on ? table.ink : area.containsMouse ? "#FFFFFF" : "#B8A4AE" }
                         MouseArea {
                             id: area
@@ -165,13 +167,13 @@ Order {
             width: 380
             Torn { width: 380; height: 42; brush: true; color: "#FFFFFF"; seed: 12 }
             Song { anchors.horizontalCenter: parent.horizontalCenter; y: 3; text: "第 " + (table.chosenAt + 1) + " 款" }
-            Song { anchors.horizontalCenter: parent.horizontalCenter; y: 50; text: "共 " + table.total + " 款"; color: "#FFFFFF"; font.pixelSize: 30 }
+            Song { anchors.horizontalCenter: parent.horizontalCenter; y: 50; text: "共 " + Math.round(table.counted) + " 款"; color: "#FFFFFF"; font.pixelSize: 30 }
         }
 
         // ── How often it was opened ──
         Item {
             id: tally
-            readonly property int poured: table.pouredOf(table.chosen)
+            readonly property int poured: table.pouredOf(table.front)
             visible: poured > 0
             x: -30 - table.late(2) * 3
             y: desk.height - 610
@@ -201,72 +203,74 @@ Order {
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.AllButtons
-                onClicked: field.forceActiveFocus()
+                onClicked: typing.field.forceActiveFocus()
             }
             Zh {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 12
-                text: table.sectionOf(table.ctl.selectedFlatIndex)
+                text: table.sectionOf(table.spot)
                 font.pixelSize: 14
             }
-            Torn { x: 150; y: 38; width: 680; height: 52; brush: true; color: table.tone; seed: 7 }
+            Torn { x: 150; y: 38; width: 680; height: 52; brush: true; color: table.tone; seed: 7; transform: Scale { origin.x: 340; origin.y: 26; xScale: 1 + table.pulse * 0.022; yScale: 1 + table.pulse * 0.09 } }
             Song {
-                visible: field.text === "" && field.preeditText === ""
-                anchors.centerIn: field
+                visible: opacity > 0
+                anchors.centerIn: typing
                 text: "今晚喝点什么？"
                 font.pixelSize: 28
-                opacity: 0.6
+                opacity: typing.empty ? 0.6 : 0
+                Behavior on opacity {
+                    enabled: !Theme.reduceMotion
+                    NumberAnimation { duration: 120 }
+                }
             }
-            TextInput {
-                id: field
+            Typing {
+                id: typing
                 x: 200
                 y: 38
                 width: 580
                 height: 52
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                clip: true
-                focus: true
+                centered: true
+                caretWhenEmpty: false
+                family: "Noto Serif CJK SC"
+                size: 28
                 color: table.ink
-                selectionColor: table.ink
-                selectedTextColor: "#FFFFFF"
-                font.family: "Noto Serif CJK SC"
-                font.weight: Font.Black
-                font.pixelSize: 28
-                cursorDelegate: Rectangle { width: 4; color: table.ink; visible: field.cursorVisible && (field.text !== "" || field.preeditText !== "") }
+                mark: table.ink
+                onEdited: text => table.search(text)
+                onStruck: table.struck()
+                field.Keys.onPressed: event => table.pressed(event, typing.field.text)
 
                 Component.onCompleted: {
-                    text = table.ctl.searchQuery;
+                    field.text = table.ctl.searchQuery;
                     if (table.fresh)
-                        selectAll();
-                    forceActiveFocus();
+                        field.selectAll();
+                    field.forceActiveFocus();
                 }
-                onTextEdited: table.ctl.setSearchQuery(text)
-                Keys.onPressed: event => table.pressed(event, text)
             }
             Connections {
                 target: table.ctl
                 function onSearchQueryRequested(query) {
-                    field.text = query;
-                    table.ctl.setSearchQuery(query);
+                    typing.field.text = query;
+                    table.search(query);
                 }
             }
             Zh {
-                x: 44
+                x: 44 + (1 - table.swing) * 26
+                opacity: 0.4 + 0.6 * table.swing
                 y: 102
                 width: parent.width - 88
                 elide: Text.ElideRight
-                text: table.dry ? "这儿没有这款酒。" : table.idle ? "想找哪一瓶？" : table.chosen?.name ?? ""
+                text: table.dry ? "这儿没有这款酒。" : table.idle ? "想找哪一瓶？" : table.front?.name ?? ""
                 font.pixelSize: 28
                 font.weight: Font.Black
                 color: "#FFFFFF"
             }
             Zh {
-                x: 44
+                x: 44 + (1 - table.swing) * 44
+                opacity: 0.4 + 0.6 * table.swing
                 y: 146
                 width: parent.width - 88
-                elide: table.chosen?.type === "file" ? Text.ElideMiddle : Text.ElideRight
-                text: table.dry ? "「" + table.ctl.searchQuery + "」没有找到，换个分类再找找" : table.idle ? (table.ctl.searchMode === "files" ? "输入文件名，至少两个字" : "输入名字开始找") : table.chosen?.subtitle ?? ""
+                elide: table.front?.type === "file" ? Text.ElideMiddle : Text.ElideRight
+                text: table.dry ? "「" + table.ctl.searchQuery + "」没有找到，换个分类再找找" : table.idle ? (table.ctl.searchMode === "files" ? "输入文件名，至少两个字" : "输入名字开始找") : table.front?.subtitle ?? ""
                 font.pixelSize: 16
                 font.weight: Font.Medium
                 color: "#CDBFC6"
@@ -298,9 +302,14 @@ Order {
                     readonly property bool on: at === table.act
                     width: 470
                     height: 46
+                    property real out: on ? 1 : 0
+                    Behavior on out {
+                        enabled: !Theme.reduceMotion
+                        NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                    }
                     rotation: -3
-                    x: on ? -18 : 0
-                    Torn { anchors.fill: parent; brush: true; color: line.on ? table.red : "#F01B181C"; seed: 30 + line.index }
+                    x: -18 * out + (1 - table.swing) * (50 + index * 26)
+                    Torn { anchors.fill: parent; brush: true; color: table.mix("#F01B181C", table.red, line.out); seed: 30 + line.index }
                     DIcon { x: 44; anchors.verticalCenter: parent.verticalCenter; name: line.a?.icon || "play_arrow"; size: 22; color: "#FFFFFF" }
                     Zh { x: 78; anchors.verticalCenter: parent.verticalCenter; width: 250; elide: Text.ElideRight; text: line.a?.name ?? ""; font.pixelSize: 19; color: "#FFFFFF" }
                     Zh { visible: line.on; x: 366; anchors.verticalCenter: parent.verticalCenter; text: "回车"; font.pixelSize: 13; color: "#FFD3E0" }
@@ -320,38 +329,47 @@ Order {
 
         // Nothing found: a single card with her sulking
         Card {
-            visible: table.dry
+            property real come: table.dry ? 1 : 0
+            Behavior on come {
+                enabled: !Theme.reduceMotion
+                NumberAnimation { duration: 300; easing.type: table.dry ? Easing.OutBack : Easing.InCubic; easing.overshoot: 1.1 }
+            }
+            visible: come > 0
             host: table
             face: Qt.resolvedUrl("art/femme-sulk.png")
             item: ({ name: "换一杯吧" })
-            lit: true
+            glow: 1
             x: (desk.width - width) / 2
-            y: desk.height - 356
+            y: desk.height - 356 + (1 - come) * 380
+            rotation: (1 - come) * -10
         }
 
         // ── The hand ──
         Repeater {
-            model: 13
+            id: seats
+            model: 24
             Card {
                 id: slot
-                required property int index
-                // Thirteen cards are reused: a card keeps its result until it leaves the hand on one side
-                readonly property int base: Math.round(table.mid) - 6
-                readonly property int at: base + ((index - base) % 13 + 13) % 13
-                readonly property int flat: table.cards[at] ?? -1
-                readonly property real off: at - table.mid
-                readonly property real up: Math.max(0, 1 - Math.abs(at - table.raised))
+                property var entry: null
+                property int flat: -1
+                property bool lit: false
+                property bool away: false
+                property bool seated: false
+                property real place: 0
+                property real show: 0
+                property real hop: 0
+                property real lift: 0
 
                 host: table
-                visible: !!item
-                item: table.ctl.flatModel[flat]?.item ?? null
-                lit: at === table.chosenAt
-                hot: table.quick.indexOf(flat)
-                x: desk.width / 2 - width / 2 + off * 186
-                y: desk.height - 326 + off * off * 3 - up * 34 + table.late(1 + Math.abs(off)) * 2.6
-                z: 50 - Math.abs(at - table.raised)
-                rotation: off * 2.2 * (1 - up * 0.7)
-                scale: 1 + up * 0.08
+                visible: seated
+                enabled: seated && !away
+                item: entry?.item ?? null
+                glow: Math.max(0, Math.min(1, lift))
+                x: desk.width / 2 - width / 2 + place * 186
+                y: desk.height - 326 + place * place * 3 - lift * 34 - hop + table.late(1 + Math.abs(place)) * 2.6 + (1 - show) * 400
+                z: (away ? 0 : 50) - Math.abs(place - hand.spot)
+                rotation: place * 2.2 * (1 - lift * 0.7) + (1 - show) * (place < hand.spot ? -9 : 9)
+                scale: 1 + lift * 0.08
 
                 MouseArea {
                     anchors.fill: parent
@@ -367,6 +385,14 @@ Order {
                     }
                 }
             }
+        }
+        Springs {
+            id: hand
+            seats: seats
+            // Wide screens show more of the hand
+            high: Math.max(6, Math.min(9, desk.width / 372))
+            low: -high
+            punch: 420
         }
     }
 }
